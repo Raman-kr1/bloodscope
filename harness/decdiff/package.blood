@@ -1,0 +1,7 @@
+Package {
+    name: "decdiff"
+    src: "."
+    entry: "decdiff.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "decimal" }]
+}

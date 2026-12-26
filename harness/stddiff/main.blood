@@ -1,0 +1,96 @@
+namespace stddiff
+
+priv fn un(s: str) -> str fails { std.Malformed } {
+    std.text.from_utf8(std.text.from_hex(s)?)?
+}
+
+priv fn hx(s: str) -> str { std.text.to_hex(std.bytes.of_str(s)) }
+
+priv fn list(v: Vec<str>) -> str {
+    let out: Vec<str> = []
+    for x in v { out.push(hx(x)) }
+    "${v.len()}:${std.text.join(out, ",")}"
+}
+
+priv fn run_op(op: str, a: str, b: str, c: str) -> str
+    fails { std.Malformed, std.Overflow, std.NotFound, std.DivByZero }
+{
+    if op == "pf" { return "${std.num.parse_f64(un(a)?)?.to_bits()}" }
+    if op == "sf" {
+        let s = ""
+        s.push_f64_shortest(std.f64.from_bits(std.num.parse_u64(a)?))
+        return s
+    }
+    if op == "fe" { return std.text.fmt_f64_fixed_ties_even(std.f64.from_bits(std.num.parse_u64(a)?), std.num.parse_u64(b)?) }
+    if op == "fa" { return std.text.fmt_f64_fixed(std.f64.from_bits(std.num.parse_u64(a)?), std.num.parse_u64(b)?) }
+    if op == "fs" { return std.text.fmt_f64_sci(std.f64.from_bits(std.num.parse_u64(a)?), std.num.parse_u64(b)?) }
+    if op == "pu" { return "${std.num.parse_u64(un(a)?)?}" }
+    if op == "pi" { return "${std.num.parse_i64(un(a)?)?}" }
+    if op == "norm" { return hx(std.path.normalize(un(a)?)) }
+    if op == "rel" { return hx(std.path.relative(un(a)?, un(b)?)) }
+    if op == "join" { return hx(std.path.join(un(a)?, un(b)?)) }
+    if op == "split" { return list(un(a)?.split(un(b)?)) }
+    if op == "lines" { return list(un(a)?.lines()) }
+    if op == "words" { return list(std.text.split_whitespace(un(a)?)) }
+    if op == "repl" { return hx(un(a)?.replace(un(b)?, un(c)?)) }
+    if op == "find" { return "${un(a)?.find(un(b)?)?}" }
+    if op == "rfind" { return "${std.text.rfind(un(a)?, un(b)?)?}" }
+    if op == "count" { return "${std.text.count(un(a)?, un(b)?)}" }
+    if op == "trim" { return hx(un(a)?.trim()) }
+    if op == "lower" { return hx(std.text.lower(un(a)?)) }
+    if op == "upper" { return hx(std.text.upper(un(a)?)) }
+    if op == "lossy" { return hx(std.text.from_utf8_lossy(std.text.from_hex(a)?)) }
+    if op == "dl" {
+        return match std.text.damerau_levenshtein(un(a)?, un(b)?, std.num.parse_u64(c)?) { .Some(n) => "$n", .None => "none" }
+    }
+    if op == "json" {
+        return try { hx(std.json.format_pretty(un(a)?)?) } catch { std.json.Bad { .. } => "BAD", _ => ? }
+    }
+    if op == "rfc" { return "${std.time.parse_rfc3339(un(a)?)?.ns}" }
+    if op == "rfcf" { return std.time.format_rfc3339(std.time.Timestamp { ns: std.num.parse_i64(a)? }) }
+    if op == "civ" {
+        let d = std.time.civil_from_days(std.num.parse_i64(a)?)
+        let e = std.time.add_months(d, std.num.parse_i64(b)?)
+        return "${std.time.format_date(d)} ${std.time.weekday_short(std.time.weekday(d))} ${std.time.days_from_civil(d)} ${std.time.format_date(e)}"
+    }
+    if op == "badd" { return std.bigint.BigInt.parse(a)?.add(std.bigint.BigInt.parse(b)?).to_str() }
+    if op == "bsub" { return std.bigint.BigInt.parse(a)?.sub(std.bigint.BigInt.parse(b)?).to_str() }
+    if op == "bmul" { return std.bigint.BigInt.parse(a)?.mul(std.bigint.BigInt.parse(b)?).to_str() }
+    if op == "bdiv" {
+        let (q, r) = std.bigint.BigInt.parse(a)?.div_rem(std.bigint.BigInt.parse(b)?)?
+        return "${q.to_str()} ${r.to_str()}"
+    }
+    if op == "bbit" {
+        let x = std.bigint.BigInt.parse(a)?
+        let y = std.bigint.BigInt.parse(b)?
+        return "${x.bit_and(y).to_str()} ${x.bit_or(y).to_str()} ${x.bit_xor(y).to_str()}"
+    }
+    if op == "bsh" {
+        let x = std.bigint.BigInt.parse(a)?
+        let n = std.num.parse_u64(b)?
+        return "${x.shl(n).to_str()} ${x.shr(n).to_str()} ${x.to_f64().to_bits()}"
+    }
+    if op == "idiv" {
+        let x = std.num.parse_i64(a)?
+        let y = std.num.parse_i64(b)?
+        return "${x / y} ${x % y} ${std.i64.div_floor(x, y)}"
+    }
+    "NOOP"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+    let out = std.bytes.Bytes.new()
+    for line in text.lines() {
+        let f = line.split("|")
+        let r = try { run_op(f[0], f[1], f[2], f[3])? } catch {
+            std.Malformed { .. } => "ERR",
+            std.Overflow { .. } => "OVF",
+            std.NotFound { .. } => "NF",
+            std.DivByZero { .. } => "DZ",
+        }
+        out.push_str(r)
+        out.push_byte('\n')
+    }
+    std.sys.Stdio.write_out(out)?
+}

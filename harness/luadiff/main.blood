@@ -1,0 +1,22 @@
+namespace luadiff
+
+priv fn one(h: str) -> str fails { std.Malformed, lua.Error } {
+    let src = std.text.from_hex(h)?
+    let vm = lua.Vm.with_limits(lua.Limits { max_steps: 3_000_000 })?
+    let tail = try { vm.eval(src)?; "OK" } catch { lua.Error { message, .. } => "ERROR $message" }
+    let out = ""
+    for l in vm.take_output() { out.push(l); out.push("\n") }
+    out.push(tail)
+    std.text.to_hex(std.bytes.of_str(out))
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+    let out = std.bytes.Bytes.new()
+    for line in text.lines() {
+        let r = try { one(line)? } catch { std.Malformed { .. } => "ERR", lua.Error { message, .. } => "VMERR $message" }
+        out.push_str(r)
+        out.push_byte('\n')
+    }
+    std.sys.Stdio.write_out(out)?
+}

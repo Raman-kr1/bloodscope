@@ -1,0 +1,36 @@
+namespace vt
+
+pub struct Row { n: u64, tag: str = "" }
+pub struct TooBig { n: u64 }
+pub struct Bad { why: str }
+@derive(Eq, Ord, Show, Hash) pub enum K { A, B(u64), C { x: u64, s: str }, D(str) }
+@derive(Eq, Ord, Show, Hash) pub struct Pt { x: i64, y: i64 }
+@derive(Copy, Eq, Show) pub struct Cp { a: u8, b: u32 }
+@derive(Default, Show, Eq) pub struct Df { a: u64, b: str, c: Option<u64>, d: Vec<u64>, e: bool }
+pub enum Tree { Leaf, Node { l: Box<Tree>, v: u64, r: Box<Tree> } }
+type Pct = u64 where self <= 100
+pub fn checked(n: u64) -> u64 fails { TooBig } { if n > 100 { fail TooBig { n } } else { n } }
+pub fn named(s: str) -> str fails { Bad } { if s == "bad" { fail Bad { why: "bad!" } } else { "ok $s" } }
+pub fn both(n: u64, s: str) -> str fails { TooBig, Bad } { let a = checked(n)?; let b = named(s)?; "$a $b" }
+pub fn twice<T>(x: T, f: T -> T from { f }) -> T { f(f(x)) }
+pub fn each<T, E>(xs: [T], f: T -> () fails E) fails E { for x in xs { f(x)? } }
+pub fn insert(move t: Tree, v: u64) -> Tree { match move t { .Leaf => .Node { l: Box.new(Tree.Leaf), v, r: Box.new(Tree.Leaf) }, .Node { l, v: w, r } => if v < w { .Node { l: Box.new(insert(l.take(), v)), v: w, r } } else { .Node { l, v: w, r: Box.new(insert(r.take(), v)) } } } }
+pub fn sum(t: Tree) -> u64 { match t { .Leaf => 0, .Node { l, v, r } => sum(l.view()) + v + sum(r.view()) } }
+pub trait Area { fn area(s: Self) -> u64; fn name(s: Self) -> str { "shape" } }
+pub struct Sq { s: u64 }
+pub struct Re { w: u64, h: u64 }
+impl Area for Sq { fn area(s: Self) -> u64 { s.s * s.s } }
+impl Area for Re { fn area(s: Self) -> u64 { s.w * s.h } fn name(s: Self) -> str { "rect" } }
+pub fn desc<T: Area>(t: T) -> str { "${t.name()}:${t.area()}" }
+pub fn total<T: Area>(xs: [T]) -> u64 { let n: u64 = 0; for x in xs { n += x.area() }; n }
+pub service Ctr { fn next() -> u64; fn add(n: u64) -> u64; }
+pub layer Ctr.Fixed: Ctr { fn next() -> u64 { 7 } fn add(n: u64) -> u64 { n + 1 } }
+pub layer Ctr.Twice: Ctr needs { Ctr } { fn next() -> u64 { Ctr.next() * 2 } .. }
+pub fn use_ctr() -> u64 needs { Ctr } { Ctr.next() + Ctr.add(1) }
+pub fn half(n: u64) -> u64 requires n % 2 == 0 ensures { r => r * 2 == n } { n / 2 }
+pub fn opt(n: u64) -> Option<u64> { if n > 5 { .Some(n) } else { .None } }
+pub fn chain(n: u64) -> Option<u64> { let a = opt(n)?; let b = opt(a - 1)?; .Some(a + b) }
+pub fn res(n: u64) -> Result<u64, str> { if n > 5 { .Ok(n) } else { .Err("small $n") } }
+pub fn rchain(n: u64) -> Result<u64, str> { let a = res(n)?; let b = res(a - 3)?; .Ok(a * b) }
+pub fn log(mut o: Vec<str>, s: str) { o.push(s.clone()) }
+pub fn defers(mut o: Vec<str>, bad: bool) fails { Bad } { defer log(mut o, "d1"); errdefer log(mut o, "e1"); defer log(mut o, "d2"); if bad { fail Bad { why: "x" } }; o.push("body") }

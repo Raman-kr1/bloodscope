@@ -1,0 +1,12 @@
+namespace lf
+
+@derive(Copy) pub struct Rng { s: u64 }
+pub fn Rng.next(mut r: Rng) -> u64 { r.s = r.s * 5 + 1; r.s }
+pub struct Game { rng: Rng, name: str }
+pub fn inc(mut n: u64) -> u64 { n += 1; n }
+pub fn neg(mut b: bool) -> bool { b = !b; b }
+pub fn dbl(mut f: f64) -> f64 { f *= 2.0; f }
+pub fn rev(mut a: [u64; 3]) -> u64 { let t = a[0]; a[0] = a[2]; a[2] = t; a[0] }
+pub fn tup(mut t: (u64, u64)) -> u64 { t.0 = 9; t.0 }
+pub fn read(n: u64) -> u64 { n + 1 }
+pub fn opt(mut o: Option<u64>) -> bool { o = .None; o is .None }

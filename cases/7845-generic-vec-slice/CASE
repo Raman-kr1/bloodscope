@@ -1,0 +1,4 @@
+issue: https://github.com/anomalyco/blood/issues/7845
+what: a generic call returning Vec<u8> is refused where [u8] is expected
+run: check
+broken if: found `repro.Wrap<std.Vec<u8>>`

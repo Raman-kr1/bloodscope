@@ -1,0 +1,70 @@
+fn b01(mut x: u64) -> Pos { if x > 0 { x = x - 1; x } else { 1 } }
+fn b02(mut x: u64) -> Pos { if x > 0 { x -= 1; x } else { 1 } }
+fn b03(mut x: u64) -> Pos { if x > 0 { zero(mut x); x } else { 1 } }
+fn b04(mut x: u64) -> Pos { if x > 0 { run(|| { x = 0 }); x } else { 1 } }
+fn b05(mut x: u64) -> Pos { let f = || { x = 0 }; if x > 0 { f(); x } else { 1 } }
+fn b06(mut x: u64) -> Pos { if x > 0 { for _ in 0..3 { x = 0 }; x } else { 1 } }
+fn b07(mut x: u64) -> Pos { if x > 0 { while x > 0 { x = x - 1 }; x } else { 1 } }
+fn b08(mut x: u64) -> Pos { while x > 0 { x = x - 1 }; x }
+fn b09(mut x: u64) -> Pos { let y: u64 = 5; while y > 0 { y = y - 1; if y == 2 { break } }; let z: u64 = y - 2; z }
+fn b10(mut s: S) -> Pos { if s.v > 0 { s.v = 0; s.v } else { 1 } }
+fn b11(mut s: S) -> Pos { if s.v > 0 { zs(mut s); s.v } else { 1 } }
+fn b12(mut s: S) -> Pos { if s.v > 0 { s = S { v: 0 }; s.v } else { 1 } }
+fn b13(mut v: Vec<u64>) -> Pos { if v[0] > 0 { v[0] = 0; v[0] } else { 1 } }
+fn b14(mut v: Vec<u64>, i: u64) -> Pos { if v[0] > 0 { v[i] = 0; v[0] } else { 1 } }
+fn b15(mut v: Vec<u64>) -> Pos { if v.len() > 0 { v.clear(); v.len() } else { 1 } }
+fn b16(mut v: Vec<u64>) -> Pos { if v.len() > 0 { let _ = v.pop(); v.len() } else { 1 } }
+fn b17(x: u64) -> Pos { let y = x; if y > 0 { let y = 0u64; y } else { 1 } }
+fn b18(x: u64, c: bool) -> Pos { if x > 0 || c { x } else { 1 } }
+fn b19(x: u64, c: bool) -> Pos { if !(x > 0 && c) { x } else { 1 } }
+fn b20(x: u64) -> Pos { if x >= 0 { x } else { 1 } }
+fn b21(x: u64) -> Small { if x <= 10 { x } else { 1 } }
+fn b22(x: u64) -> Small { if x < 10 { x + 1 } else { 1 } }
+fn b23(x: u64) -> Pos { if x > 0 { x / 2 } else { 1 } }
+fn b24(x: u64) -> Pos { if x > 0 { x % 2 } else { 1 } }
+fn b25(x: u64) -> Pos { if x > 0 { x >> 1 } else { 1 } }
+fn b26(x: u64) -> Pos { if x > 1 { x & 1 } else { 1 } }
+fn b27(x: u64) -> Pos { if x > 0 { x * 0 } else { 1 } }
+fn b28(x: u64) -> Pos { if x > 0 { x ^ x } else { 1 } }
+fn b29(x: u64) -> Small { x % 10 + 1 }
+fn b30(x: i64) -> Pos { if x != 0 { x.wrapping_to_u64() } else { 1 } }
+fn b31(x: u64) -> Pos { x.wrapping_add(1) }
+fn b32(x: u64) -> Pos { if x > 0 { x.wrapping_mul(2) } else { 1 } }
+fn b33(x: u64) -> Pos { if x > 0 { x << 1 } else { 1 } }
+fn b34(x: u64) -> Pos { match x { n if n > 0 => { let f = || { n = 0 }; f(); n }, _ => 1 } }
+fn b35(x: u64) -> Pos { match x { 0 => x, _ => x } }
+fn b36(x: u64, y: u64) -> Pos { match (x, y) { (0, _) => 1, (_, 0) => y, _ => 1 } }
+fn b37(x: u64, y: u64) -> Pos { match (x, y) { (a, b) if a > 0 => b, _ => 1 } }
+fn b38(e: E) -> Pos { match e { .A(n) if n > 0 => n, .A(n) => n, .B => 1 } }
+fn b39(e: E) -> Pos { match e { .A(0) => 1, .A(n) => n, .B => 0 } }
+fn b40(x: u64) -> Pos { let y: u64 = if x > 0 { x } else { 0 }; y }
+fn b41(x: u64) -> Pos { let y: u64 = 1; if x > 5 { y = 0 }; y }
+fn b42(x: u64) -> Pos { let y: u64 = 1; for i in 0..x { y = i }; y }
+fn b43(x: u64) -> Pos { let y: u64 = 1; loop { if y > x { break }; y = 0; break }; y }
+fn b44(mut h: H) -> Pos { h.p = 1; let x: u64 = h.p; x - 1 }
+fn b45(mut h: H) { h.p -= 1 }
+fn b46(mut h: H) { zero(mut h.p) }
+fn b47(mut p: Pos) { p -= 1 }
+fn b48(mut p: Pos) { zero(mut p) }
+fn b49(mut f: Full) { let _ = f.pop() }
+fn b50(mut f: Full) { f.clear() }
+fn b51() -> Full { [] }
+fn b52(mut v: Vec<u64>) -> Full { if v.len() > 0 { let _ = v.pop(); v.clone() } else { [1] } }
+fn b53(mut l: L) -> Full { if l.xs.len() > 0 { l.xs.clear(); l.xs.clone() } else { [1] } }
+fn b54(a: u64, b: u64) -> Pos { if a > b { a - b - 1 } else { 1 } }
+fn b55(a: u64, b: u64) -> Pos { if a >= b { a - b } else { 1 } }
+fn b56(x: u64) -> Band { if x > 0 && x < 12 { x } else { 1 } }
+fn b57(x: u64) -> Pos { let y = id(x); if x > 0 { y } else { 1 } }
+fn b58(mut x: u64) -> Pos { if x > 0 { defer { x = 0 }; x } else { x } }
+fn b59(mut x: u64) -> Pos { let y = x; if y > 0 { x = 0; let z = x; z } else { 1 } }
+fn b60(mut x: u64) -> Pos { if x > 0 { run_mut(mut x, |mut n| { n = 0 }); x } else { 1 } }
+fn b61(x: u8) -> Pos { if x > 0 { (x & 0xf0).to_u64() } else { 1 } }
+fn b62(x: u64) -> Pos { if x > 255 { x.wrapping_to_u8().to_u64() } else { 1 } }
+fn b63(x: u64) -> Pos { let (a, b) = (x, 0u64); if a > 0 { b } else { 1 } }
+fn b64(x: u64) -> Pos { let p = P { a: x, b: 0 }; if p.a > 0 { p.b } else { 1 } }
+fn b65(mut p: P) -> Pos { if p.a > 0 { let t = p.a; p.a = p.b; p.b = t; p.a } else { 1 } }
+fn b66(v: Vec<u64>) -> Pos { for x in v { if x == 0 { continue }; }; let n: u64 = 0; for x in v { n = x }; n }
+fn b67(x: u64) -> Pos { loop (i: u64 = x) { if i > 5 { continue(i - 1) }; i } }
+fn b68(x: u64) -> Pos { loop (i: u64 = 5) { if i == x { break i }; if i == 0 { break 1 }; continue(i - 1) } }
+fn b69(x: f64) -> Pos { x.saturating_to_u64() }
+fn b70(x: u64) -> Pos { if x > 0 { std.num.min(x, 0) } else { 1 } }

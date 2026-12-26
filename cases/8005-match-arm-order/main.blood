@@ -1,0 +1,39 @@
+namespace repro
+
+// refused
+fn first(move t: (Option<str>, u64)) -> u64 {
+    match t {
+        (.None, 1) => 10,
+        (name, 2) => 20,
+        _ => 30,
+    }
+}
+
+// ok: the same arms, with the first two swapped
+fn swapped(move t: (Option<str>, u64)) -> u64 {
+    match t {
+        (name, 2) => 20,
+        (.None, 1) => 10,
+        _ => 30,
+    }
+}
+
+// ok: a guard in place of the literal 2
+fn guarded(move t: (Option<str>, u64)) -> u64 {
+    match t {
+        (.None, 1) => 10,
+        (name, n) if n == 2 => 20,
+        _ => 30,
+    }
+}
+
+// ok: borrowed parameter
+fn borrowed(t: (Option<str>, u64)) -> u64 {
+    match t {
+        (.None, 1) => 10,
+        (name, 2) => 20,
+        _ => 30,
+    }
+}
+
+pub fn main() -> u8 { 0 }

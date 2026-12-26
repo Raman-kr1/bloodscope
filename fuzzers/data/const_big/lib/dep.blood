@@ -1,0 +1,12 @@
+namespace dep
+@derive(Eq, Show) pub enum Kind { None, Num(i64), Text(str), Many(Vec<i64>) }
+@derive(Eq, Show) pub struct Row { pub id: u64, pub name: str, pub kind: Kind }
+pub fn table(n: u64) -> Vec<u64> { let v: Vec<u64> = []; let x = 1u64; for i in 0..n { x = x.wrapping_mul(6364136223846793005u64).wrapping_add(i); v.push(x ^ (x >> 29u64)) }; v }
+pub fn text(n: u64) -> str { let s = ""; for i in 0..n { s.push("$i,") }; s }
+pub fn rows(n: u64) -> Vec<Row> { let v: Vec<Row> = []; for i in 0..n { v.push(Row { id: i, name: if i % 3u64 == 0u64 { "" } else { "row number $i with a name that is long enough to be on the heap" }, kind: if i % 4u64 == 0u64 { .None } else if i % 4u64 == 1u64 { .Num(0i64 - i.to_i64()) } else if i % 4u64 == 2u64 { .Text("t$i") } else { .Many([i.to_i64(), -1i64]) } }) }; v }
+pub fn names(n: u64) -> Map<str, u64> { let m: Map<str, u64> = Map.new(); for i in 0..n { m.insert("key$i", i * i) }; m }
+pub const TABLE: Vec<u64> = table(20000u64)
+pub const TEXT: str = text(20000u64)
+pub const ROWS: Vec<Row> = rows(1500u64)
+pub const NAMES: Map<str, u64> = names(1500u64)
+pub const ONE: Row = Row { id: 7u64, name: "seven", kind: Kind.Text("x") }

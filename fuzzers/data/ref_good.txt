@@ -1,0 +1,10 @@
+fn g01(x: u64) -> Pos { if x > 0 { x } else { 1 } }
+fn g02(x: u64) -> Small { if x < 10 { x } else { 1 } }
+fn g03(x: u64) -> Band { if x > 0 && x <= 10 { x } else { 1 } }
+fn g04(x: u64) -> Pos { match x { n if n > 0 => n, _ => 1 } }
+fn g05(mut v: Vec<u64>) -> Pos { if v.len() > 0 { v.len() } else { 1 } }
+fn g06(p: Pos) -> u64 { p }
+fn g07(mut h: H) { let q: Pos = 3; h.p = q }
+fn g08() -> u64 { call_u(id) }
+fn g09() -> Pos { call_p(|| { 1u64 }) }
+fn g10(v: Vec<u64>) -> Full { if v.len() > 0 { v.clone() } else { let r: Full = [1u64]; r } }

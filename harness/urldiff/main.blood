@@ -1,0 +1,25 @@
+namespace urldiff
+
+priv fn hx(s: str) -> str { std.text.to_hex(std.bytes.of_str(s)) }
+priv fn un(s: str) -> str fails { std.Malformed } { std.text.from_utf8(std.text.from_hex(s)?)? }
+
+priv fn show(u: std.url.Url) -> str {
+    let port: str = match u.port { .Some(p) => "$p", .None => "" }
+    let q: str = match u.query { .Some(x) => "?$x", .None => "" }
+    let f: str = match u.fragment { .Some(x) => "#$x", .None => "" }
+    let user: str = u.username().to_owned()
+    let pass: str = u.password().to_owned()
+    "${hx(u.href())}|${hx(u.scheme)}|${hx(user)}|${hx(pass)}|${hx(u.host)}|$port|${hx(u.path)}|${hx(q)}|${hx(f)}|${hx(u.origin())}"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+    let out = std.bytes.Bytes.new()
+    for line in text.lines() {
+        let f = line.split("|")
+        let r = try { if f[0] == "p" { show(std.url.parse(un(f[1])?)?) } else { show(std.url.resolve(un(f[2])?, un(f[1])?)?) } } catch { std.Malformed { .. } => "ERR" }
+        out.push_str(r)
+        out.push_byte('\n')
+    }
+    std.sys.Stdio.write_out(out)?
+}

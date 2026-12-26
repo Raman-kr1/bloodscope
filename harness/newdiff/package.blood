@@ -1,0 +1,7 @@
+Package {
+    name: "newdiff"
+    src: "."
+    entry: "newdiff.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "bitmap" }, Dep { name: "rational" }]
+}

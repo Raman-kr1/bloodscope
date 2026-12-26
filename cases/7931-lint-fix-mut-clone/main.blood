@@ -1,0 +1,9 @@
+namespace repro
+
+fn add_one(mut n: u64) -> u64 { n += 1; n }
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let n: u64 = 1
+    let next = add_one(mut n.clone())
+    std.sys.Stdio.write_out("n=$n next=$next\n")?
+}

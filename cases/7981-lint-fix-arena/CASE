@@ -1,0 +1,5 @@
+issue: https://github.com/anomalyco/blood/issues/7981
+what: lint --fix (dead_provide_arena) changes the result when the block is a call argument
+run: lint --fix
+run: run repro.main
+broken if: old=2 new=2

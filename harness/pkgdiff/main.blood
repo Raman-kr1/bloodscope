@@ -1,0 +1,114 @@
+namespace pkgdiff
+
+priv fn un(s: str) -> str fails { std.Malformed } {
+    std.text.from_utf8(std.text.from_hex(s)?)?
+}
+
+priv fn hx(s: str) -> str { std.text.to_hex(std.bytes.of_str(s)) }
+
+priv fn zi(z: time.ZoneInfo) -> str { "${z.offset_secs},${z.is_dst},${z.abbrev}" }
+
+priv fn run_op(op: str, a: str, b: str, c: str, zones: Map<str, time.TimeZone>) -> str
+    fails { std.Malformed, std.Overflow, regex.Refused, yaml.Error, toml.Error, semver.Error, schedule.CronError, csv.Error }
+{
+    if op == "tz" {
+        return match zones.get_view(a) { .Some(z) => zi(z.offset_at(std.num.parse_i64(b)?)), .None => "NOZONE" }
+    }
+    if op == "loc" {
+        return match zones.get_view(a) {
+            .Some(z) => match z.resolve_local(std.num.parse_i64(b)?) {
+                .Unique(u) => "U ${zi(u)}",
+                .Ambiguous { earlier, later } => "A ${zi(earlier)} ${zi(later)}",
+                .Gap { before, after, .. } => "G ${zi(before)} ${zi(after)}",
+            },
+            .None => "NOZONE",
+        }
+    }
+    if op == "re" {
+        let m = regex.Matcher.compile(un(a)?, regex.CompileOptions { budget: .Runtime })?
+        let h = un(b)?
+        let out = ""
+        let sp = regex.find_all(m, h)
+        for i in 0..sp.len() { out.push("${sp[i].lo}-${sp[i].hi} ") }
+        return "${regex.is_match(m, h)} $out"
+    }
+    if op == "rc" {
+        let m = regex.Matcher.compile(un(a)?, regex.CompileOptions { budget: .Runtime })?
+        return match m.captures(un(b)?) {
+            .Some(cs) => {
+                let out = ""
+                for i in 0..cs.len() { match cs.get(i) { .Some(x) => out.push("${x.lo}-${x.hi} "), .None => out.push("- ") } }
+                out
+            },
+            .None => "none",
+        }
+    }
+    if op == "pc" {
+        let m = regex.compile_pcre(un(a)?)?
+        let h = un(b)?
+        return match m.captures_at(h, 0) {
+            .Some(cs) => {
+                let out = ""
+                for s in cs { match s { .Some(x) => out.push("${x.lo}-${x.hi} "), .None => out.push("- ") } }
+                out
+            },
+            .None => "none",
+        }
+    }
+    if op == "yev" { return hx(yaml.parse_all(un(a)?)?.to_events()) }
+    if op == "yem" { return hx(yaml.parse_all(yaml.emit(yaml.parse_all(un(a)?)?))?.to_events()) }
+    if op == "toml" { return hx(toml.encode_json(toml.parse(un(a)?)?, true)) }
+    if op == "tfmt" { return hx(toml.encode_json(toml.parse(toml.format(un(a)?)?)?, true)) }
+    if op == "sv" {
+        let x = semver.Version.parse(un(a)?)?
+        let y = semver.Version.parse(un(b)?)?
+        return "${x.to_str()} ${y.to_str()} ${x.cmp_precedence(y)}"
+    }
+    if op == "svr" { return "${semver.VersionReq.parse(un(a)?)?.matches(semver.Version.parse(un(b)?)?)}" }
+    if op == "cron" {
+        let s = schedule.CronSchedule.parse(un(a)?)?
+        return match s.next_after_utc(std.num.parse_i64(b)?) { .Some(n) => "$n", .None => "none" }
+    }
+    if op == "csv" {
+        let data = un(a)?
+        let d: [u8] = data
+        let cur = csv.Cursor.new(0, 1)
+        let rec = csv.OwnedRecord.new()
+        let out = ""
+        while cur.next_record(d, csv.Options {}, mut rec)? is .Some(r) {
+            for i in 0..r.fields { out.push(std.text.to_hex(rec.field(i).to_vec())); out.push(",") }
+            out.push(";")
+        }
+        return out
+    }
+    "NOOP"
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+    let out = std.bytes.Bytes.new()
+    let zones: Map<str, time.TimeZone> = Map.new()
+    for line in text.lines() {
+        let f = line.split("|")
+        if f[0] == "zone" {
+            let r = try { zones.insert(f[1].clone(), time.load_system(f[1])?); "ok" } catch { time.TzError { .. } => "TZERR", std.sys.IoError { .. } => "IOERR" }
+            out.push_str(r)
+            out.push_byte('\n')
+            continue
+        }
+        let r = try { run_op(f[0], f[1], f[2], f[3], zones)? } catch {
+            std.Malformed { .. } => "ERR harness",
+            std.Overflow { .. } => "OVF harness",
+            regex.Refused { .. } => "REF",
+            yaml.Error { msg, .. } => "YERR $msg",
+            toml.Error { msg, .. } => "TERR $msg",
+            semver.Error { .. } => "SERR",
+            schedule.CronError { .. } => "CERR",
+            csv.Error.UnclosedQuote { .. } => "VERR",
+            _ => "VERR2",
+        }
+        out.push_str(r)
+        out.push_byte('\n')
+    }
+    std.sys.Stdio.write_out(out)?
+}

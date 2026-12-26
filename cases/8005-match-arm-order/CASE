@@ -1,0 +1,4 @@
+issue: https://github.com/anomalyco/blood/issues/8005
+what: a match on an owned tuple is refused or accepted depending on the order of two arms that can't overlap
+run: check
+broken if: (repro:repro.first)

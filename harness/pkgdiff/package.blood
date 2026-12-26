@@ -1,0 +1,7 @@
+Package {
+    name: "pkgdiff"
+    src: "."
+    entry: "pkgdiff.main"
+    caps: [.Stdio, .Fs, .Clock]
+    deps: [Dep { name: "regex" }, Dep { name: "yaml" }, Dep { name: "toml" }, Dep { name: "time", caps: [.Fs] }, Dep { name: "semver" }, Dep { name: "schedule", caps: [.Clock] }, Dep { name: "csv" }]
+}

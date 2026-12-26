@@ -1,0 +1,76 @@
+fn c01(mut v: Vec<Pos>) { push0(mut v) }
+fn c02(mut o: Option<Pos>) { set0(mut o) }
+fn c03(mut g: G<Pos>) { setg(mut g) }
+fn c04() -> u64 { call_u(need) }
+fn c05() -> u64 { call_c(|p: Pos| { need(p) }) }
+fn c06() -> u64 { call_c(need) }
+fn c07() -> Pos { call_p(|| { 0u64 }) }
+fn c08() -> Pos { call_p(give0) }
+fn c09() -> Pos { call_fp(give0) }
+fn c10(mut h: H) { let z: u64 = 0; swap2(mut h.p, mut z) }
+fn c11(mut h: H) { let z: u64 = 0; std.mem.swap(mut h.p, mut z) }
+fn c12(mut h: H) { let z: u64 = 0; put(mut h.p, z) }
+fn c13(mut h: H) { put<u64>(mut h.p, 0) }
+fn c14(mut v: Vec<Pos>) { v.push(0) }
+fn c15(mut v: Vec<Pos>, z: u64) { v[0] = z }
+fn c16(mut v: Vec<Pos>, z: u64) { v[0] -= 1 }
+fn c17(mut v: Vec<Pos>) { for x in mut v { x = 0 } }
+fn c18(mut v: Vec<Pos>) { for x in mut v { x -= 1 } }
+fn c19(mut v: Vec<Pos>) { for x in mut v { zero(mut x) } }
+fn c20(h: H2, z: u64) -> H2 { H2 { p: z, ..h } }
+fn c21(h: G<u64>) -> G<Pos> { h }
+fn c22(h: G<u64>) -> G<Pos> { G { t: h.t } }
+fn c23(v: Vec<u64>) -> Vec<Pos> { v }
+fn c24(v: Vec<u64>) -> [Pos] { v }
+fn c25(v: [u64]) -> [Pos] { v }
+fn c26(o: Option<u64>) -> Option<Pos> { o }
+fn c27(o: Option<u64>) -> Pos { if o is .Some(p) { p } else { 1 } }
+fn c28(o: Option<u64>) -> Pos { o ?? 1 }
+fn c29(o: Option<Pos>, z: u64) -> Pos { o ?? z }
+fn c30(m: Map<u64, u64>) -> Map<u64, Pos> { m }
+fn c31(x: u64) -> Pos { idt<u64>(x) }
+fn c32(x: u64) -> Pos { idt(x) }
+fn c33(x: u64) -> (Pos, u64) { (x, x) }
+fn c34(t: (u64, u64)) -> (Pos, u64) { t }
+fn c35(x: u64) -> Pos { let a: [u64; 2] = [x, 1]; a[0] }
+fn c36(a: [u64; 2]) -> [Pos; 2] { a }
+fn c37(mut x: u64) -> Pos { match x { n if n > 0 => { n = n - 1; n }, _ => 1 } }
+fn c38(mut x: u64) -> Pos { match x { n if x > 0 => { x = 0; x }, _ => 1 } }
+fn c39(x: u64) -> Pos { match x { n if n > 0 => { for _ in 0..2 { n = 0 }; n }, _ => 1 } }
+fn c40(x: u64) -> Pos { match x { n if n > 0 => { let n = n - 1; n }, _ => 1 } }
+fn c41(x: u64) -> Pos { match x { n if n > 0 => { let m = n; run(|| { m = 0 }); m }, _ => 1 } }
+fn c42(x: u64) -> Pos { match x { n if n > 0 => { run(|| { n = 0 }); n }, _ => 1 } }
+fn c43(o: Option<u64>, x: u64) -> Pos { match o { .Some(v) if x > 0 => v, _ => 1 } }
+fn c44(o: Option<u64>) -> Pos { match o { .Some(v) if v > 0 => 1, .Some(v) => v, _ => 1 } }
+fn c45(a: Option<u64>, b: Option<u64>) -> Pos { match (a, b) { (.Some(p), .Some(q)) if p > 0 => q, _ => 1 } }
+fn c46() -> Pos { try { fe()? } catch { Er { code } if code > 5 => code, Er { code } => code } }
+fn c47(p: P) -> Pos { match p { P { a, b } if a > 0 => b, _ => 1 } }
+fn c48(p: P) -> Pos { match p { P { a: b, b: a } if a > 0 => b, _ => 1 } }
+fn c49(x: u64) -> Pos { let y: u64 = x; while true { if y > 0 { break }; return y }; y - 1 }
+fn c50(x: u64) -> Pos { let y: u64 = x; while y == 0 { break }; y }
+fn c51(x: u64) -> Pos { let y: u64 = x; while y < 1 { if x == 0 { break }; y = y + 1 }; y }
+fn c52(x: u64) -> Pos { for i in 0..x { return i }; 1 }
+fn c53(x: u64) -> Pos { for i in 0..=x { return i }; 1 }
+fn c54(x: u64) -> Pos { let r: u64 = match x { 0 => 0, n => n }; r }
+fn c57(x: u64) -> Pos { match x { 0 | 1 => x, _ => 1 } }
+fn c58(x: u64) -> Pos { if x != 1 { x } else { 1 } }
+fn c59(x: u64) -> Small { if x > 10 { 1 } else { x } }
+fn c60(x: u64, y: u64) -> Small { if x < y && y < 11 { x } else { 1 } }
+fn c61(x: u64, y: u64) -> Small { if x <= y && y <= 10 { x } else { 1 } }
+fn c62(x: u64, y: u64) -> Small { if x < 10 { if y < x || y > 5 { y } else { 1 } } else { 1 } }
+fn c65(s: str) -> Pos { s.len() }
+fn c66(s: str) -> Pos { if s.len() > 0 { s.trim().len() } else { 1 } }
+fn c67(v: Vec<u64>) -> Pos { if v.len() > 0 { v[1..].len() } else { 1 } }
+fn c68(v: Vec<u64>) -> Pos { if v.len() > 0 { let n = v.len() / 2; n } else { 1 } }
+fn c69(mut v: Vec<u64>) -> Pos { let n = v.len(); if n > 0 { v = []; let m = v.len(); m } else { 1 } }
+fn c70(mut v: Vec<u64>, mut w: Vec<u64>) -> Full { if v.len() > 0 { std.mem.swap(mut v, mut w); v.clone() } else { let r: Full = [1u64]; r } }
+fn c71(mut v: Vec<u64>) -> Full { if v.len() > 0 { v.truncate(0); v.clone() } else { let r: Full = [1u64]; r } }
+fn c72(mut v: Vec<u64>) -> Full { if v.len() > 0 { let _ = try v.pop(); v.clone() } else { let r: Full = [1u64]; r } }
+fn c73(mut l: L) -> Full { if l.xs.len() > 0 { l.xs.clear(); l.xs.clone() } else { let r: Full = [1u64]; r } }
+fn c74(mut l: L) -> Full { if l.xs.len() > 0 { l = L { xs: [] }; l.xs.clone() } else { let r: Full = [1u64]; r } }
+fn c75(mut x: u64) -> Pos { if x > 0 { let r = { x = 0; 1u64 }; x } else { 1 } }
+fn c76(mut x: u64) -> Pos { if x > 0 && { x = 0; true } { x } else { 1 } }
+fn c77(mut x: u64) -> Pos { if { x = 0; true } && x < 5 { x } else { 1 } }
+fn c78(mut x: u64) -> u64 { if x > 0 { let t: (Pos, u64) = ({ x = 0; x }, x); t.0 } else { 1 } }
+fn c79(mut x: u64, c: bool) -> Pos { if x > 0 { if c { x = 0 }; x } else { 1 } }
+fn c80(mut x: u64, c: bool) -> Pos { if x > 0 { match c { true => { x = 0 }, false => () }; x } else { 1 } }

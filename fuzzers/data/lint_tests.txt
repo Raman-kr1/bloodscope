@@ -1,0 +1,37 @@
+let c = C { n: 1 }; let r = c.clone().bump(); assert (r, c.n) == (2, 1)
+let c = C { n: 1 }; let r = C.bump(mut c.clone()); assert (r, c.n) == (2, 1)
+let n: u64 = 1; let r = inc(mut n.clone()); assert (r, n) == (2, 1)
+let c = C { n: 1 }; let r = c.clone().bumped(); assert (r.n, c.n) == (2, 1)
+let c = C { n: 1 }; let d = c.clone(); d.n = 5; assert (d.n, c.n) == (5, 1)
+let v: Vec<C> = [C { n: 1 }]; let r = v[0].clone().bump(); assert (r, v[0].n) == (2, 1)
+let v: Vec<C> = [C { n: 1 }]; for x in mut v { let r = x.clone().bump(); assert r == 2 }; assert v[0].n == 1
+let v: Vec<u64> = [1]; for x in mut v { let r = inc(mut x.clone()); assert r == 2 }; assert v[0] == 1
+let h = H { s: "a", c: C { n: 1 } }; let r = h.c.clone().bump(); assert (r, h.c.n) == (2, 1)
+let c = C { n: 1 }; let r = two(mut c.clone(), c); assert (r, c.n) == (1, 1)
+let c = C { n: 1 }; let t = (c.clone(), { c.n = 9; 1u64 }); assert t.0.n == 1
+let c = C { n: 1 }; let r = c.clone().n + { c.n = 9; c.n }; assert r == 10
+let n: u64 = 1; let r = n.clone() + { n = 9; n }; assert r == 10
+let n: u64 = 1; run({ => { let m = n.clone(); n = 7; assert m == 1 } }); assert n == 7
+let c = C { n: 1 }; let a: [C; 2] = [c.clone(), { c.n = 4; c }]; assert a[0].n == 1 && a[1].n == 4
+let s: str = "a"; let r = s.clone().len(); assert r == 1
+let h = H { s: "a", c: C { n: 1 } }; let r = h.clone().add(); assert (r, h.s.len()) == (2, 1)
+let s: str = "a"; let r = add(mut s.clone()); assert (r, s.len()) == (2, 1)
+let s: str = "a"; for _ in 0..2 { let r = add(mut s.clone()); assert r == 2 }; assert s == "a"
+let v: Vec<u64> = [1]; let r = grow(mut v.clone()); assert (r, v.len()) == (2, 1)
+let v: Vec<u64> = [1]; for i in 0..3 { let w = v.clone(); w.push(i); assert w.len() == 2 }; assert v.len() == 1
+let o: Option<C> = .Some(C { n: 1 }); if o is .Some(c) { let r = c.clone().bump(); assert r == 2 }; assert o is .Some(c) && c.n == 1
+let c = C { n: 1 }; let r = { let q = c.clone(); q.bump() }; assert (r, c.n) == (2, 1)
+let c = C { n: 1 }; while c.clone().bump() < 2 { break }; assert c.n == 1
+let c = C { n: 1 }; defer { assert c.n == 1 }; let _ = c.clone().bump()
+let n: u64 = 1; let r = inc(mut n.clone()); assert (r, n) == (2, 1)
+let g = Rng { s: 1 }; let r = Rng.next(mut g.clone()); assert (r, g.s) == (6, 1)
+let b = true; let r = neg(mut b.clone()); assert (r, b) == (false, true)
+let f: f64 = 1.5; let r = dbl(mut f.clone()); assert r == 3.0 && f == 1.5
+let a: [u64; 3] = [1, 2, 3]; let r = rev(mut a.clone()); assert (r, a[0]) == (3, 1)
+let t: (u64, u64) = (1, 2); let r = tup(mut t.clone()); assert (r, t.0) == (9, 1)
+let o: Option<u64> = .Some(1); let r = opt(mut o.clone()); assert r && o is .Some(1)
+let g = Game { rng: Rng { s: 1 }, name: "x" }; let r = Rng.next(mut g.rng.clone()); assert (r, g.rng.s) == (6, 1)
+let v: Vec<Rng> = [Rng { s: 1 }]; let r = Rng.next(mut v[0].clone()); assert (r, v[0].s) == (6, 1)
+let n: u64 = 1; for _ in 0..3 { let r = inc(mut n.clone()); assert r == 2 }; assert n == 1
+let n: u64 = 1; let r = read(n.clone()); assert (r, n) == (2, 1)
+let n: u64 = 1; let c = n.clone(); let r = inc(mut c); assert (r, n) == (2, 1)

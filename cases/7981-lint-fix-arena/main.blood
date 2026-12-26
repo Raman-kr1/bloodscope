@@ -1,0 +1,13 @@
+namespace repro
+
+@derive(Copy)
+struct Ticket { id: u64 }
+
+fn next(mut t: Ticket) -> u64 { t.id += 1; t.id }
+fn line(old: Ticket, new: u64) -> str { "old=${old.id} new=$new" }
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let t = Ticket { id: 1 }
+    let s = line(provide { std.mem.Arena } { t }, next(mut t))
+    std.sys.Stdio.write_out("$s\n")?
+}

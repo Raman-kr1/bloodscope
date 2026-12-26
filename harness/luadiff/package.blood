@@ -1,0 +1,7 @@
+Package {
+    name: "luadiff"
+    src: "."
+    entry: "luadiff.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "lua" }]
+}

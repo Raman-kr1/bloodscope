@@ -1,0 +1,42 @@
+namespace g2
+
+@derive(Eq, Show)
+enum E { A, B(str), C { v: Vec<u64>, n: Option<str> } }
+@derive(Eq, Show)
+struct S { name: str, xs: Vec<u64>, e: E, o: Option<Vec<str>> }
+
+const V: Vec<u64> = [1u64, 2u64, 3u64]
+const EMPTY: Vec<u64> = []
+const T: str = "short"
+const L: str = "a constant string that is much longer than an inline one"
+const VS: Vec<str> = ["a", "a constant string that is much longer than an inline one"]
+const K: S = S { name: "n", xs: [9u64], e: E.C { v: [1u64, 2u64], n: .Some("deep") }, o: .Some(["x", "y"]) }
+const M: Map<str, u64> = { let m: Map<str, u64> = Map.new(); m.insert("one", 1u64); m.insert("two", 2u64); m.insert("three", 3u64); m }
+const ARR: [Vec<u64>; 2] = [[1u64], [2u64, 3u64]]
+const TOTAL: u64 = V.len() + VS.len()
+const HI: i32 = 2147483647i32
+const LO: i32 = i32.MIN
+const NEG: i8 = -5i8
+const Z: f64 = -0.0
+const HALF: f32 = 0.1f32
+const TUP: (u8, i16) = (200u8, -300i16)
+
+struct D { a: i32 = HI, b: str = L, c: [u8; 5] = [120u8; 5], d: f32 = HALF, e: (u8, i16) = TUP }
+
+fn pick8(x: i8) -> str { match x { NEG => "neg", _ => "other" } }
+fn dflt(x: i32 = LO, y: str = L) -> str { "$x $y" }
+
+test "c1" { let v = V.clone(); v.push(4u64); v[0] = 7u64; assert v == [7u64, 2u64, 3u64, 4u64]; assert V == [1u64, 2u64, 3u64] }
+test "c2" { let v = EMPTY.clone(); for i in 0..100 { v.push(i) }; assert v.len() == 100u64; assert EMPTY.len() == 0u64 }
+test "c3" { let s = T.clone(); s.push("er than before and well past any inline size"); assert s.starts_with("shorter"); assert T == "short" }
+test "c4" { let s = L.clone(); s.push("!"); assert s.len() == L.len() + 1u64; assert L.ends_with("one") }
+test "c5" { let v = VS.clone(); v[0].push("bc"); v[1].push("?"); v.push("z"); assert v[0] == "abc"; assert v[1].ends_with("one?"); assert VS[0] == "a"; assert VS[1].ends_with("one"); assert VS.len() == 2u64 }
+test "c6" { let k = S { name: K.name.clone(), xs: K.xs.clone(), e: .A, o: K.o.clone() }; k.xs.push(1u64); k.name.push("m"); assert k.xs == [9u64, 1u64]; assert K.xs == [9u64]; assert K.name == "n" }
+test "c7" { match K.e { .C { v, n } => { assert v.len() == 2u64; assert n == .Some("deep") }, _ => { assert false } } }
+test "c8" { let v = V.clone(); let n = 0u64; while !v.is_empty() { n += v.pop()? }; assert n == 6u64; assert V.len() == 3u64 }
+test "c9" { let a = [ARR[0].clone(), ARR[1].clone()]; a[0].push(5u64); assert a[0] == [1u64, 5u64]; assert ARR[0] == [1u64]; assert ARR[1].len() == 2u64 }
+test "c10" { let v = V.clone(); v.reverse(); assert v == [3u64, 2u64, 1u64]; assert V[0] == 1u64; assert TOTAL == 5u64 }
+test "c11" { assert M.len() == 3u64; assert M.get("two")? == 2u64; let m = M.clone(); m.insert("four", 4u64); assert m.len() == 4u64; assert M.len() == 3u64 }
+test "c12" { assert pick8(i8.black_box(-5i8)) == "neg"; assert pick8(i8.black_box(5i8)) == "other"; assert dflt() == "-2147483648 a constant string that is much longer than an inline one" }
+test "c13" { let d = D {}; assert d.a == 2147483647i32; assert d.b == L; assert d.c[4] == 120u8; assert d.d.to_bits() == 0x3dcccccdu32; assert d.e.1 == -300i16; assert d.e.0 == 200u8 }
+test "c14" { assert Z.to_bits() == 0x8000000000000000u64; assert (HALF * 3.0f32).to_bits() == (f32.black_box(0.1f32) * f32.black_box(3.0f32)).to_bits(); assert HALF.to_f64().to_bits() == f32.black_box(0.1f32).to_f64().to_bits() }

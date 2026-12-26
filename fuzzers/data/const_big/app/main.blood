@@ -1,0 +1,12 @@
+namespace demo
+const LOCAL: Vec<dep.Row> = [dep.ONE.clone(), dep.ROWS[5].clone()]
+const SUM: u64 = { let s = 0u64; for x in dep.TABLE { s = s.wrapping_add(x) }; s }
+fn n(x: u64) -> u64 { u64.black_box(x) }
+test "t1" { assert dep.TABLE == dep.table(n(20000u64)) }
+test "t2" { assert dep.TEXT == dep.text(n(20000u64)); assert dep.TEXT.len() == 108890u64 }
+test "t3" { assert dep.ROWS == dep.rows(n(1500u64)); assert "${dep.ROWS[6]}" == "${dep.rows(n(7u64))[6]}" }
+test "t4" { assert dep.NAMES.len() == 1500u64; for i in 0..1500 { assert dep.NAMES.get("key$i")? == i * i } }
+test "t5" { assert LOCAL[0].name == "seven"; assert LOCAL[1] == dep.rows(n(6u64))[5] }
+test "t6" { let s = 0u64; for x in dep.table(n(20000u64)) { s = s.wrapping_add(x) }; assert SUM == s }
+test "t7" { let v = dep.ROWS.clone(); v[1].name.push("!"); assert v != dep.ROWS; assert dep.ROWS[1].name.ends_with("heap") }
+pub fn main() -> u8 { 0 }

@@ -1,0 +1,32 @@
+namespace g2
+
+type Pos = u64 where self > 0
+type Small = u64 where self < 10
+type Band = u64 where self > 0 && self <= 10
+type Full = Vec<u64> where self.len() > 0
+struct S { v: u64 }
+struct P { a: u64, b: u64 }
+struct H { p: Pos }
+struct L { xs: Vec<u64> }
+enum E { A(u64), B }
+fn zero(mut n: u64) { n = 0 }
+fn zs(mut s: S) { s.v = 0 }
+fn run(f: || -> ()) { f() }
+fn run_mut(mut n: u64, f: |mut u64| -> ()) { f(mut n) }
+fn id(n: u64) -> u64 { n }
+struct G<T> { t: T }
+struct H2 { p: Pos, q: u64 }
+fn push0(mut v: Vec<u64>) { v.push(0) }
+fn set0(mut o: Option<u64>) { o = .Some(0) }
+fn setg(mut g: G<u64>) { g.t = 0 }
+fn need(p: Pos) -> u64 { p }
+fn call_u(f: fn(u64) -> u64) -> u64 { f(0) }
+fn call_c(f: |u64| -> u64) -> u64 { f(0) }
+fn give0() -> u64 { 0 }
+fn call_p(f: || -> Pos) -> Pos { f() }
+fn call_fp(f: fn() -> Pos) -> Pos { f() }
+fn swap2<T: std.Storable>(mut a: T, mut b: T) { std.mem.swap(mut a, mut b) }
+fn put<T>(mut a: T, move b: T) { a = b }
+fn idt<T>(move a: T) -> T { a }
+struct Er { code: u64 }
+fn fe() -> u64 fails { Er } { fail Er { code: 3 } }
