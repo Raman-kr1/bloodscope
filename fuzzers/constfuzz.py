@@ -62,7 +62,7 @@ SHOW2 = list(dict.fromkeys(ALL + ['f16', 'str']))
 class Std:
     """signatures of the public functions of the std that belongs to this compiler"""
     def __init__(s):
-        s.fns = []; src = os.environ.get('BLOOD_STD', W + '/src-v0.0.23/std')
+        s.fns = []; src = os.environ.get('BLOOD_STD', max(__import__('glob').glob(W + '/src-v*/std'), key=os.path.getmtime))
         for root, _, fs in os.walk(src):
             for f in fs:
                 if f.endswith('.blood') and not f.endswith('_tests.blood') and not re.search(r'/(sys|os|rt|test|sync|ffi)(/|$)', root + '/' + f[:-6]):

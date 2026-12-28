@@ -62,9 +62,10 @@ CASES = {
  'src_dir_change': [{'package.blood': 'Package { name: "demo", entry: "demo.main", src: "s1" }\n', 's1/main.blood': 'namespace demo\n\npub fn main() -> u8 { 1 }\n', 's2/main.blood': 'namespace demo\n\npub fn main() -> u8 { 2 }\n'}, {'package.blood': 'Package { name: "demo", entry: "demo.main", src: "s2" }\n'}],
 }
 CMDS = [['check'], ['test'], ['run', 'demo.main'], ['build', 'demo.main', '-o', '@out', '--dev']]
+MAC = sys.platform == 'darwin'
 def lib(p, v, dyn):
     c = p + '.c'; open(c, 'w').write(f'int ans(void) {{ return {v}; }}\n')
-    if dyn: subprocess.run(['clang', '-dynamiclib', '-install_name', os.path.abspath(p), '-o', p, c], check=True)
+    if dyn: subprocess.run(['clang', *(['-dynamiclib', '-install_name', os.path.abspath(p)] if MAC else ['-shared', '-fPIC', '-Wl,-soname,' + os.path.abspath(p)]), '-o', p, c], check=True)
     else:
         subprocess.run(['clang', '-c', '-o', p + '.o', c], check=True)
         if os.path.exists(p): os.remove(p)
@@ -74,7 +75,7 @@ def put(d, step):
     keep = step.get('@mtime')
     for f, v in step.items():
         if f == '@mtime': continue
-        kind, name = f.split(' ', 1) if f[0] == '@' else ('', f); p = f'{d}/{name}'; os.makedirs(os.path.dirname(p), exist_ok=True)
+        kind, name = f.split(' ', 1) if f[0] == '@' else ('', f); name = name if MAC else name.replace('.dylib', '.so'); p = f'{d}/{name}'; os.makedirs(os.path.dirname(p), exist_ok=True)
         old = os.stat(p).st_mtime_ns if keep and os.path.exists(p) else None
         if kind == '@link':
             if os.path.lexists(p): os.remove(p)

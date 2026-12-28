@@ -18,12 +18,25 @@ BLOODBIN=/path/to/blood ./run.py engines    # test another compiler
 | `fuzzers/` | The tests. `run.py` knows their arguments |
 | `harness/` | Small Blood programs that expose packages to the tests |
 | `refs/` | Reference programs in JavaScript, Go, Perl and Ruby |
-| `out/` | Logs, plus a folder for each difference found by `incremental` |
+| `out/` | Logs, plus a folder for each difference found by `incremental`. `results.tsv` has one line per test |
+| `.github/workflows/hunt.yml` | Runs everything on GitHub's computers |
 
 - This folder is its own git repository. The Blood checkout around it ignores it through `.git/info/exclude`. Save changes with `git add . && git commit -m "update" && git push`.
 - `out/` (logs) isn't uploaded.
-- Large files (built programs, caches) are in `~/.cache/bloodscope`. Deleting that is safe; then run `./run.py setup`. It can't rebuild Lua 5.1, SQLite 3.55 and jq 1.8, and lists any that are missing.
+- Large files (built programs, caches) are in `~/.cache/bloodscope`. Deleting that is safe; then run `./run.py setup`.
+- `wc`, `sd`, `fd` and `hash` need Docker: `docker build -t bloodscope-ref refs/docker`.
+- `sed` and `sort` only mean something on Linux, because Blood's versions follow the GNU ones.
 - A difference isn't always a bug. Check the docs and search the issues before reporting.
+
+## Automatic runs
+
+GitHub builds the newest Blood compiler and runs every test every 6 hours, unless that commit was already tested. A push that changes a test also starts a run.
+
+- **Results:** `history.tsv` on the [`results`](../../tree/results) branch has one line per test and run: commit, seed and number of differences. `broken` means the test itself didn't finish, and makes the run red.
+- **Logs:** on the run's page under Artifacts, for 90 days.
+- **Repeat a run:** `gh workflow run hunt.yml -f ref=<Blood commit> -f seed=<seed>`, or `./run.py NAME -s <seed>` on your own computer.
+- **No restarts:** a run takes about an hour, far below GitHub's 6 hour limit, and the next one uses a new seed. If one test group stops, the others still save their logs.
+- **After a crash,** the logs of that group are held back and only the seed is shown, because a crash in safe code is reported privately first.
 
 ## Reporting
 

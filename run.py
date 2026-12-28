@@ -4,11 +4,13 @@
   ./run.py setup           build the Blood programs and reference tools the tests need
   ./run.py cases           is each reported bug still there?
   ./run.py NAME... [-s N]  run tests with seed N (default: a new one each time); 'all' runs everything
-Logs go to out/. BLOODBIN=/path/to/blood picks another compiler. Work files live in ~/.cache/bloodscope (or $BLOODSCOPE_WORK).
+  ./run.py --check         check that logs are read correctly
+Logs go to out/, and one line per test to out/results.tsv. BLOODBIN=/path/to/blood picks another compiler. Work files live in ~/.cache/bloodscope (or $BLOODSCOPE_WORK).
 """
-import os, re, shutil, subprocess, sys, time
+import hashlib, io, os, re, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 H = os.path.dirname(os.path.abspath(__file__)); W = os.environ.get('BLOODSCOPE_WORK', os.path.expanduser('~/.cache/bloodscope')); B = os.environ.get('BLOODBIN', os.path.expanduser('~/.blood/bin/blood')); b = W + '/bin/'
+JQ = W + '/jqref/jq-' + ('macos-arm64' if sys.platform == 'darwin' else 'linux-amd64')
 os.environ['BLOOD_CACHE_DIR'] = W + '/cache'   # keep about 140 MB per test project out of Blood's normal cache
 # name: (what must hold, script arguments). {s} is the seed, W the work folder.
 TESTS = {
@@ -38,10 +40,17 @@ TESTS = {
  'bitmap': ('pkg bitmap vs Python', ['newf.py', W, 'b', '{s}', '2000']), 'rational': ('pkg rational vs Python', ['newf.py', W, 'r', '{s}', '20000']), 'gzip': ('streaming gzip vs Python', ['newf.py', W, 'g', '{s}', '500']),
  'url': ('URL parser vs Node', ['urlfuzz.py', W, '{s}', '50000']), 'lua': ('Lua vs Lua 5.1', ['luafuzz.py', W, 'prog', '{s}', '2000']), 'markdown': ('bmd vs commonmark.js', ['md.py', W, '{s}', '28']),
  'sql': ('bsqlite vs SQLite, queries', ['sqlfuzz3.py', '{s}', '35', b + 'bsqlite', 'expr', W + '/sqlite355']), 'sql-write': ('bsqlite vs SQLite, writes', ['dml.py', W, '{s}', '45']),
- 'jq': ('bjq vs jq', ['jqfuzz.py', '{s}', '40', b + 'bjq', W + '/jqref/jq-macos-arm64']), 'awk': ('bawk vs macOS awk', ['awksort.py', 'awk', '{s}', '30', b + 'bawk2']), 'sort': ('bsort vs macOS sort', ['awksort.py', 'sort', '{s}', '30', b + 'bsort']),
- 'sed': ('bsed vs macOS sed', ['sedfuzz.py', W, '{s}', '45']), 'diff': ('bdiff output rebuilds the file', ['diffuzz.py', W, '{s}', '45']), 'grep': ('bgrep vs ripgrep', ['rgf.py', W, '{s}', '35']), 'toml-edit': ('btoml edits keep the rest', ['tomledit.py', W, '{s}', '40']),
+ 'jq': ('bjq vs jq', ['jqfuzz.py', '{s}', '40', b + 'bjq', JQ]), 'awk': ('bawk vs awk (the BSD one)', ['awksort.py', 'awk', '{s}', '30', b + 'bawk2']), 'sort': ('bsort vs sort (it follows GNU, so Linux only)', ['awksort.py', 'sort', '{s}', '30', b + 'bsort']),
+ 'sed': ('bsed vs sed (it follows GNU, so Linux only)', ['sedfuzz.py', W, '{s}', '45']), 'diff': ('bdiff output rebuilds the file', ['diffuzz.py', W, '{s}', '45']), 'grep': ('bgrep vs ripgrep', ['rgf.py', W, '{s}', '35']), 'toml-edit': ('btoml edits keep the rest', ['tomledit.py', W, '{s}', '40']),
+ 'provide': ('provide order, wrappers and cleanup vs a Python model', ['provide.py', W, '{s}', '55']), 'bcsv': ('bcsv vs Python, and with --jobs or an index', ['csvtool.py', W, '{s}', '40']),
+ 'wc': ('bwc vs GNU wc, in Docker', ['tools.py', W, 'wc', '{s}', '1500']), 'sd': ('blood-sd vs sd, in Docker', ['tools.py', W, 'sd', '{s}', '4000']), 'fd': ('bfd vs fd, in Docker', ['tools.py', W, 'fd', '{s}', '1500']), 'hash': ('bhash vs sha256sum and b3sum, in Docker', ['tools.py', W, 'hash', '{s}', '300']),
 }
 def sh(*a, **k): return subprocess.run(a, capture_output=True, text=True, errors='replace', **k)
+JQSUM = {'linux': 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f', 'darwin': '2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e'}
+def get(url, algo, want):
+    d = urllib.request.urlopen(url, timeout=120).read(); got = hashlib.new(algo, d).hexdigest()
+    if got != want: sys.exit(f'wrong checksum for {url}: {got}')
+    return io.BytesIO(d)
 def setup():
     """clone the Blood release that matches the compiler, add harness/, build everything into W/bin"""
     for d in 'bin', 'tmp', 'py': os.makedirs(f'{W}/{d}', exist_ok=True)
@@ -49,12 +58,17 @@ def setup():
     if not os.path.exists(src): print('cloning', v); subprocess.run(['git', '-c', 'advice.detachedHead=false', 'clone', '-q', '--depth', '1', '--branch', v, 'https://github.com/anomalyco/blood', src], check=True)
     for h in os.listdir(H + '/harness'): shutil.copytree(f'{H}/harness/{h}', f'{src}/apps/{h}', dirs_exist_ok=True)
     shutil.copy(H + '/fuzzers/ref.lua', W + '/py/'); bad = []
-    for ns, out in [(x, x) for x in 'bdiff bgrep bjq bmd bsed bsort btoml pkgdiff luadiff decdiff urldiff newdiff stddiff'.split()] + [('bawk2', 'bawk2'), ('bsqlitecli', 'bsqlite')]:
+    for ns, out in [(x, x) for x in 'bdiff bgrep bjq bmd bsed bsort btoml pkgdiff luadiff decdiff urldiff newdiff stddiff bwc bhash bcsv bfd'.split()] + [('bawk2', 'bawk2'), ('bsqlitecli', 'bsqlite'), ('blood_sd', 'blood-sd')]:
         p = sh(B, 'build', ns + '.main', '-o', b + out, cwd=src); print('ok  ' if p.returncode == 0 else 'FAIL', ns, p.stderr[-300:] if p.returncode else ''); p.returncode and bad.append(ns)
     if not os.path.exists(W + '/npmref/node_modules'): shutil.copytree(H + '/refs/npm', W + '/npmref', dirs_exist_ok=True); subprocess.run(['npm', 'ci', '--ignore-scripts', '--silent'], cwd=W + '/npmref')
     if not os.path.exists(b + 'goref'): subprocess.run(['go', 'build', '-o', b + 'goref', '.'], cwd=H + '/refs/go')
-    for f, why in (W + '/lua51/lua-5.1.5/src/lua', 'lua: Lua 5.1.5 from lua.org'), (W + '/sqlite355', 'sql, sql-write: sqlite3 3.55'), (W + '/jqref/jq-macos-arm64', 'jq: jq 1.8'):
-        if not os.path.exists(f): print('missing', f, '- needed by', why)
+    if not os.path.exists(W + '/lua51/lua-5.1.5/src/lua'):
+        tarfile.open(fileobj=get('https://www.lua.org/ftp/lua-5.1.5.tar.gz', 'sha256', '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333')).extractall(W + '/lua51', filter='data'); subprocess.run(['make', '-s', '-C', W + '/lua51/lua-5.1.5', 'generic'], check=True)
+    if not os.path.exists(W + '/sqlite355'):
+        n = 'sqlite-amalgamation-3550000'; zipfile.ZipFile(get(f'https://sqlite.org/2026/{n}.zip', 'sha3_256', 'd1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214')).extractall(W + '/tmp')
+        subprocess.run(['cc', '-O2', '-DSQLITE_THREADSAFE=0', '-DSQLITE_ENABLE_MATH_FUNCTIONS', 'shell.c', 'sqlite3.c', '-o', W + '/sqlite355', '-lm'], cwd=f'{W}/tmp/{n}', check=True)
+    if not os.path.exists(JQ):
+        os.makedirs(W + '/jqref', exist_ok=True); open(JQ, 'wb').write(get('https://github.com/jqlang/jq/releases/download/jq-1.8.2/' + os.path.basename(JQ), 'sha256', JQSUM[sys.platform]).read()); os.chmod(JQ, 0o755)
     sys.exit(bool(bad))
 def cases():
     print(sh(B, '--version').stdout.strip())
@@ -62,16 +76,40 @@ def cases():
         d = f'{W}/tmp/case'; shutil.rmtree(d, ignore_errors=True); shutil.copytree(f'{H}/cases/{c}', d); K = [l.split(': ', 1) for l in open(d + '/CASE').read().strip().split('\n')]
         o = ''.join(p.stdout + p.stderr for p in [sh(B, *v.split(), cwd=d) for k, v in K if k == 'run']); k = dict(K)
         print('STILL BROKEN' if k['broken if'] in o else 'gone, check by hand', '|', c, '|', k['issue'])
+# How to read a log. Most tests end with a count; the others print a line when they finish (left) and a line per difference (right).
+COUNT = [r'(\d+) (?:differences|problems|results changed|runs with a difference)\b', r'\b(?:diff|different|bad) (\d+)', r'(?:\bdiff|\bkinds|\bscripts \d+|\bruns \d+) (\{.*?\})']
+LINES = {'drive.py': (r'cases (\d+) exit 0 outputs \1\b', r'^MISMATCH'), 'tomledit.py': (r'^seed \d+ edits', r'^== '), 'lintfix.py': (r' before=\d', r'CHANGED-RESULT'), 'lintfuzz.py': (r'^lines edited', r'^CHANGED'),
+         'vt.py': (r'^== \w+ .*passed=', r'^(?:    \s*(?:fail|FAIL) |LOAD|CHECK|HEAD)'), 'refrun.py': (r'^refused \d+ of', r'^ACCEPTED'), 'engines.py': (r'(?s)(?: passed=\d.*?){3}', r'failed=[1-9]'), 'provide.py': (r'^provide seed', r'^--- ')}
+def verdict(n, rc, s):
+    """-> number of differences, or None when the test itself didn't work"""
+    if rc not in (0, 1) or re.search(r'^(?:Traceback|!! |INVALID)|NO SUMMARY', s, re.M): return None
+    if TESTS[n][1][0] in LINES: done, bad = LINES[TESTS[n][1][0]]; k = len(re.findall(bad, s, re.M)) if re.search(done, s, re.M) else None
+    else: k = next((sum(int(x) for x in re.findall(r'\d+', re.sub(r"'[^']*'", '', m[-1]))) for m in (re.findall(p, s) for p in COUNT) if m), None)
+    return None if n.endswith('-self') and not k else k   # a -self test must report its planted faults
+def check():
+    for n, rc, s, want in [('std-json', 0, 'json cases 80 exit 0 outputs 80 \n', 0), ('std-json', 0, 'json cases 80 exit 0 outputs 80 \nMISMATCH num 3', 1), ('std-json', 0, 'json cases 80 exit 0 outputs 79 ', None), ('cron', 0, 'cron seed 1 cases 3 diff 0 ref-ok 3\n{}', 0),
+        ('decimal', 0, "seed 1 cases 9 diff {} {'cmp': 9}", 0), ('decimal', 0, "seed 1 cases 9 diff {'f64': 2, 'cmp': 1} {'cmp': 9}", 3), ('sql', 0, 'expr seed 1 queries 9 equal 9 refused 0 kinds {}', 0), ('grep', 0, "seed 1 runs 9 {'search': 13, 'files': 4}", 17),
+        ('prove', 0, 'failed=22, expected 40 to stop\n9 accepted functions {}, 8 inputs, 0 problems', 0), ('const-self', 0, '9 expressions compared, 0 differences', None), ('const-self', 0, '9 expressions compared, 4 differences', 4), ('fd', 1, 'fd seed 1: 9 comparisons, 2 differences, 5 known', 2),
+        ('engines', 0, '1 vm passed=9 failed=0\n1 --dev passed=9 failed=0\n1 --release passed=8 failed=1', 1), ('engines', 0, '1 vm passed=9 failed=0', None), ('csv', 0, 'Traceback (most recent call last):', None), ('csv', 0, '!! node x', None), ('csv', 0, '', None), ('csv', 'timeout', 'diff 0', None)]:
+        assert verdict(n, rc, s) == want, (n, s, verdict(n, rc, s), want)
+    print('ok')
 def one(n, seed):
+    seed += 100000 * [k for k in TESTS if TESTS[k][1][0] == TESTS[n][1][0]].index(n)   # tests sharing a script also share tmp/<seed>, so each needs its own seed
     a = [x.replace('{s}', str(seed)) for x in TESTS[n][1]]; t = time.time(); log = f'{H}/out/{n}_{seed}.log'
-    with open(log, 'w') as f: p = subprocess.run([sys.executable, f'{H}/fuzzers/{a[0]}', *a[1:]], stdout=f, stderr=subprocess.STDOUT)
-    L = [l for l in open(log, errors='replace').read().split('\n') if l.strip()]; print(f'== {n} seed {seed} ({time.time() - t:.0f}s, exit {p.returncode}) -> out/{os.path.basename(log)}'); print(*['   ' + l[:200] for l in L[-4:]], sep='\n', flush=True); return p.returncode
+    with open(log, 'w') as f:
+        try: rc = subprocess.run([sys.executable, f'{H}/fuzzers/{a[0]}', *a[1:]], stdout=f, stderr=subprocess.STDOUT, timeout=2700).returncode
+        except subprocess.TimeoutExpired: rc = 'timeout'
+    text = open(log, errors='replace').read(); L = [l for l in text.split('\n') if l.strip()]; k = verdict(n, rc, text); t = time.time() - t
+    print(f'== {n} seed {seed}: ' + ('BROKEN, the test did not finish' if k is None else f'{k} differences') + f' ({t:.0f}s, exit {rc}) -> out/{os.path.basename(log)}', *['   ' + l[:200] for l in L[-4:]], sep='\n', flush=True)
+    with open(H + '/out/results.tsv', 'a') as f: f.write(f"{n}\t{seed}\t{'broken' if k is None else k}\t{t:.0f}\n")
+    return k is None or k > 0
 def main():
     a = sys.argv[1:]; seed = int(time.time()) % 100000
     if '-s' in a: i = a.index('-s'); seed = int(a[i + 1]); del a[i:i + 2]
     if not a: print(__doc__); [print(f'  {n:17}{w}') for n, (w, _) in TESTS.items()]; return
     if a == ['setup']: setup()
     if a == ['cases']: return cases()
+    if a == ['--check']: return check()
     if a == ['all']: a = list(TESTS)
     if set(a) - set(TESTS): sys.exit('unknown: ' + ' '.join(set(a) - set(TESTS)))
     os.makedirs(H + '/out', exist_ok=True); os.makedirs(W + '/tmp', exist_ok=True)

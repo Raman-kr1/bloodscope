@@ -1,6 +1,6 @@
 import random,subprocess,sys,os,time,collections,shutil
 S,seed,T=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]); R=random; R.seed(seed); C=R.choice
-CL=os.path.realpath('/opt/homebrew/bin/claude')
+CL='/usr/bin/rg' if sys.platform=='linux' else os.path.realpath('/opt/homebrew/bin/claude')
 D=S+'/tmp/rg%d'%seed; shutil.rmtree(D,ignore_errors=True); os.makedirs(D)
 names=['a','b','c.txt','d.rs','.h','e.py','ab','foo','foo.txt','x y','[z]','É.md','bar','t.c','build','target']
 words=['foo','Foo','bar','a','ab','aab','foo_bar','1','12','é','É','ß','x','--',' ','  ','\t','.','foo bar','fo','oo','K','\u212a','-','(','日本']

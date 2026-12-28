@@ -8,7 +8,7 @@ import collections, json, os, random, re, shutil, signal, subprocess, sys, time
 W, seed, secs = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'out')
 B = os.environ.get('BLOODBIN', os.path.expanduser('~/.blood/bin/blood')); R = random.Random(seed)
-P = f'{W}/tmp/inc{seed}'; WARM, CLEAN, PROJ = P + '/warm', P + '/clean', P + '/proj'
+P = f'{W}/tmp/inc{seed}' + ''.join(a for a in sys.argv[4:] if a[:2] == '--'); WARM, CLEAN, PROJ = P + '/warm', P + '/clean', P + '/proj'
 
 # slot -> options; the first one is the default and the default program is valid
 SLOTS = {

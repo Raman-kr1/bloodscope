@@ -1,15 +1,16 @@
 # Findings
 
-Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-27.
+Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. On that day every test was also run on `dev` at `d5b4ebb6b` (0.0.26, built with `--dev`).
 
 ## Reported
 
 | Issue | Bug | Status |
 |---|---|---|
 | [#7845](https://github.com/anomalyco/blood/issues/7845) | A generic call returning `Vec<u8>` is refused where `[u8]` is expected | Open |
-| [#7931](https://github.com/anomalyco/blood/issues/7931) | `lint --fix` removes `.clone()` from a `mut` argument and changes the result | Open |
+| [#7931](https://github.com/anomalyco/blood/issues/7931) | `lint --fix` removes `.clone()` from a `mut` argument and changes the result | Closed, checked on `d5b4ebb6b`: fixed |
 | [#7981](https://github.com/anomalyco/blood/issues/7981) | `lint --fix` unwraps `provide { std.mem.Arena } { x }` in a call argument and changes the result | Open |
 | [#8005](https://github.com/anomalyco/blood/issues/8005) | A `match` on an owned tuple or struct is refused or accepted depending on the order of two arms that can't overlap. Possibly related to #1428 | Open |
+| [#10877](https://github.com/anomalyco/blood/issues/10877) | `bfd` lists entries inside a top folder named like `-rf` without `./` (`-rf/a`; fd 10.5.2 prints `./-rf/a`). Found by `fuzzers/tools.py`, which counts it as `known` | Open |
 
 ## Real, but already reported by others
 
@@ -23,6 +24,8 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-27.
 | `bjq` has no `@urid` | #427 |
 | `f(v, g(mut v))`: `f` sees the changed `v` | #917 |
 | A constant that breaks a type's `where` rule passes `blood check`, then stops at run time | #2647 |
+| `-3i64.abs()` is 3 but `-x.abs()` is -3 (this is every `const-math` difference with a minus before a literal) | #1740 |
+| A layer's `let` step refuses `k + 1` or a direct service call, and the message points at an error that isn't shown | #8309, #9067, #3171 |
 | `saturating_sub` is missing on `u8`, `u16`, `i8`, `i16` | #7790 |
 | One rewrite that doesn't compile makes `lint --fix` write nothing at all | #6727 (another rule) |
 
@@ -35,6 +38,9 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-27.
 - `Decimal.sum` can differ from adding one by one in the last digit: when all numbers have the same scale it adds exactly and rounds once.
 - YAML `emit` writes an empty value as `null` or the reverse. They are the same value.
 
+- `blood-sd` differs from `sd` when an empty match falls inside a character (`sd` splits it), and with `-f s` or `-f w`, where `sd` turns multi-line off.
+- `file:` URLs with `..`: Node keeps a path segment it should drop.
+- `bcsv stats --jobs N`: the last digits of the mean and deviation can change with N. The docs don't promise otherwise.
 - A constant can hit limits a running program doesn't have (64 MiB, no fibers, no CPU feature checks). That is by design.
 - A constant works as a `match` pattern only when it is one plain literal. That is documented by the error message.
 
@@ -62,13 +68,19 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-27.
 | SQLite writes | about 3,000 scripts |
 | Rational, bitmap, streaming gzip | 40,000, 5,000 and 1,400 cases |
 
+| `bwc`, `bhash`, `blood-sd`, `bfd` vs GNU wc, sha256sum and b3sum, sd 1.0.0, fd 10.5.2 (`fuzzers/tools.py`, references in Docker) | 1,500, 600, 4,000 and 18,000 comparisons |
+| `bcsv` vs Python, and with and without an index or `--jobs` (`fuzzers/csvtool.py`) | 320 files |
+| WebAssembly (WASI) vs the same references: std, decimal, bitmap, rational, gzip, Lua | about 1.2 million comparisons |
+| Reaching a host service from `caps: [.Stdio]` | 7 hand-written attempts, all refused |
+| `provide` order, wrappers, nesting and cleanup vs a Python model (`fuzzers/provide.py`) | 92 programs, 89 match. The 3 others are not settled: the one looked at differs only in the setup order of unrelated layers |
+
 ## Not tested yet
 
-- Cached builds of larger programs, and the `blood daemon`
+- Cached builds of larger programs
 - `where` rules on signed and float types
-- Getting around `needs` / `provide` / `caps`
-- WebAssembly vs native (needs `wasm-ld` and `wasmtime`)
-- `bwc`, `bhash`, `bcsv`, `blood-sd`, `bfd`
+- `caps` and `Grant` between packages
+- WebAssembly for the packages in `pkgdiff` (it uses files, so it doesn't link for WASI)
+- Linux: everything above ran on macOS arm64
 
 ## Earlier stale-build bugs in Blood, all fixed
 
