@@ -110,7 +110,7 @@ elif kind=='toml':
     report(items,lambda i,e,g:'blood rejects '+g[4:60] if g[:3]=='ERR' else 'blood accepts; '+e[4:45] if e[:3]=='ERR' else 'VALUE',3)
     report([('fmt',d) and (d,n(o),n(f)) for d,o,f in zip(cs,out,fm)],lambda i,e,g:'FORMAT CHANGES MEANING',5)
 elif kind=='semver':
-    idn=lambda:R.choice(['0','1','2','10','alpha','beta','rc','x-y','-','1a','00a','99999999999999999999999','99999999999999999999998'])
+    idn=lambda:R.choice(['0','1','2','10','alpha','beta','rc','x-y','-','1a','00a','99999999999999999999999','88888888888888888888888'])   # npm can't tell closer numbers of this size apart
     def ver(): return '%s.%s.%s'%tuple(R.choice(['0','0','1','1','2','3','10']) for _ in range(3))+(('-'+'.'.join(idn() for _ in range(R.randint(1,3)))) if R.random()<.5 else '')+(('+'+R.choice(['b1','001','x.y-z'])) if R.random()<.2 else '')
     def part():
         v=ver().split('+')[0]; r=R.random(); o=R.choice(['>','>=','<','<=','~','^','=']); 
@@ -118,7 +118,9 @@ elif kind=='semver':
         a=v.split('-')[0].split('.'); return o+'.'.join(a[:R.randint(1,2)])
     a=[(ver(),ver()) for _ in range(N//2)]; b=[(', '.join(part() for _ in range(R.randint(1,2))),ver()) for _ in range(N//2)]
     ref=node('ref.mjs',{'k':'semver','a':a,'b':b}); out=blood(['sv|%s|%s|'%(H(x),H(y)) for x,y in a]+['svr|%s|%s|'%(H(x),H(y)) for x,y in b])
-    report([(c,e,g.split()[-1].replace('Ordering.','')) for c,e,g in zip(a+b,ref,out)])
+    # Blood follows Cargo: a short part like <=0 never matches a pre-release version, in npm it can
+    cargo=lambda c,e,g:e=='true' and g=='false' and '-' in c[1].split('+')[0] and any(x.split('-')[0].count('.')<2 for x in c[0].split(', '))
+    report([(c,g if cargo(c,e,g) else e,g) for c,e,g in ((c,str(e),g.split()[-1].replace('Ordering.','')) for c,e,g in zip(a+b,ref,out))])
 elif kind=='cron':
     fld=[(0,59),(0,23),(1,31),(1,12),(0,6)]
     def f(i):

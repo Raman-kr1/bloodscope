@@ -41,7 +41,7 @@ def ins(t):
     elif r<.75:
         n=C([3,8,40,150]); f=[C([lambda x:str(x),lambda x:str(x%5),lambda x:str(x*2+R.randint(0,3)),lambda x:"'r%d'"%x,lambda x:'NULL',lambda x:str(R.randint(-50,400)),lambda x,w=C([3,60,400,900,5000 if n<40 else 200]):"'%s'"%str(x).zfill(w),lambda x:"x'%s'"%('%02x'%(x%256)*C([1,30]))]) for _ in cs]
         b='VALUES '+','.join('('+','.join(g(x) for g in f)+')' for x in range(1,n+1))
-    elif r<.95: s=C(list(db.t)); b='SELECT %s FROM %s%s'%(','.join(expr(db.t[s]['c'],1) for _ in cs),s,where(db.t[s]['c'])); b+=' ORDER BY 1 LIMIT 50' if R.random()<.5 else ''
+    elif r<.95: s=C(list(db.t)); es=[expr(db.t[s]['c'],1) for _ in cs]; b='SELECT %s FROM %s%s ORDER BY %s'%(','.join(es),s,where(db.t[s]['c']),','.join('quote(%s)'%e for e in es)); b+=' LIMIT 50' if R.random()<.5 else ''   # sorted: OR IGNORE keeps the first row
     else: return 'INSERT INTO %s DEFAULT VALUES'%t
     q='INSERT%s INTO %s(%s) %s'%(o,t,','.join(cs),b)
     if R.random()<.12 and o=='' and r<.55: q+=' ON CONFLICT DO '+C(['NOTHING','UPDATE SET %s=%s'%(C(w),C(['excluded.'+C(cs),lit()]))])
@@ -64,7 +64,7 @@ def st():
         n='c%d'%(20+db.n); db.n+=1; q='ALTER TABLE %s ADD COLUMN %s %s'%(t,n,C(['','INT','TEXT DEFAULT 5',"DEFAULT 'q'",'REAL DEFAULT 3'])); db.t[t]['c']=c+[n]; db.t[t]['w']=w+[n]; return q
     if r<.925: return C(['VACUUM','REINDEX','VACUUM','PRAGMA integrity_check'])
     if r<.935 and len(db.t)>1: del db.t[t]; return 'DROP TABLE %s'%t
-    if r<.96 and db.v: return 'SELECT a,typeof(a) FROM %s%s ORDER BY 2,1'%(C(db.v),where(['a']))
+    if r<.96 and db.v: return 'SELECT a,typeof(a) FROM %s%s ORDER BY 2,1'%(C(db.v),where(['+a']))   # +a: SQLite leaves a mixed view column's affinity open
     if r<.98: return 'SELECT count(*), sum(%s), min(%s), max(%s) FROM %s%s'%(C(c),C(c),C(c),t,where(c))
     x=C(c); return 'SELECT quote(%s) FROM %s%s ORDER BY %s LIMIT %d'%(x,t,where(c),', '.join(c),C([1,3,10]))
 def run(b,f,sql):
@@ -82,7 +82,9 @@ def clean(q):
     for _ in range(6):
         for x in ('','-journal','-wal','-shm'):
             if os.path.exists(D+'/s.db'+x): os.remove(D+'/s.db'+x)
-        e=run(SQ,D+'/s.db',text(q))[2]; bad={(int(m)-1)//3 for m in re.findall(r'near line (\d+)',e)}
+        rc,_,e=run(SQ,D+'/s.db',text(q))
+        if rc=='HANG': return None   # too slow for SQLite, so there is nothing to compare with
+        bad={(int(m)-1)//3 for m in re.findall(r'near line (\d+)',e)}
         if not bad: return q
         q=[s for i,s in enumerate(q) if i not in bad]
     return None

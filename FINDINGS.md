@@ -44,6 +44,10 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 - A cron line for a date that never comes, like 30 February, is refused. npm's cron-parser accepts it and finds no time.
 - SQL: `1 IN (1, 2, 3, abs(-9223372036854775808))` is an overflow error in SQLite and 1 in `bsqlite`, which stops at the match. With only two values in the list, SQLite stops at the match too.
 - SQL: rows that sort as equal (1 and 1.0) can come out in another order.
+- SQL: `INSERT OR IGNORE .. SELECT` without `ORDER BY` can keep another row. SQLite reads the index first, `bsqlite` the table.
+- SQL: comparing a column of a `UNION ALL` view that mixes TEXT and INTEGER. SQLite's manual says which affinity applies is "indeterminate".
+- semver: npm treats 99999999999999999999999 and 99999999999999999999998 as equal. Blood tells them apart, which is right.
+- semver: `<=0, >=0.0.0-a` doesn't match `0.0.0-b`. That is Cargo's rule, which `pkg/semver` follows; npm says it matches.
 - jq: `path(abs)` and `path(ltrimstr("x"))` work in jq when the value stays the same. `bjq` refuses them. Real, but too odd to report.
 - `file:` URLs with `..`: Node keeps a path segment it should drop.
 - `bcsv stats --jobs N`: the last digits of the mean and deviation can change with N. The docs don't promise otherwise.

@@ -1,6 +1,12 @@
 # bloodscope
 
-Finds bugs in the Blood compiler, standard library and tools by checking results against something trusted.
+Finds bugs in the [Blood](https://github.com/anomalyco/blood) compiler, standard library and tools by checking results against something trusted.
+
+**Unofficial:** this is a personal project, not made or endorsed by the Blood team.
+
+**Results so far (29 December 2026):** 6 bugs reported to Blood, 1 of them already fixed. See [FINDINGS.md](FINDINGS.md).
+
+[Issues here](https://github.com/Raman-kr1/bloodscope/issues) are opened automatically when a test sees a difference. Many turn out not to be bugs, so each one is checked before anything is reported to Blood.
 
 ```sh
 ./run.py                    # list every test
