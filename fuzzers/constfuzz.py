@@ -71,7 +71,7 @@ class Std:
                         if m[1] or 'needs' in (m[4] or '') + m[5].split('{')[0] or 'needs' in m[5]: continue
                         ps = [q.strip() for q in re.split(r',(?![^<\[(]*[>\])])', m[3]) if q.strip()]; ret = (m[4] or '').replace(' -> ', '').strip(); fl = 'fails' in ret + m[5].split(' {')[0]; ret = re.split(r' (?:fails|requires|from|ensures)\b', ret)[0].strip()
                         q = [re.match(r'(mut |move )?(\w+): (?:view )?([^=]+)', x) for x in ps]
-                        if any(x is None for x in q) or 'black_box' in m[2]: continue
+                        if any(x is None for x in q) or 'black_box' in m[2] or 'trim_heap' in m[2]: continue   # trim_heap asks the system, so its answer can change
                         q = [(x[1] or '', x[3].strip()) for x in q]; n = m[2]; ns = [x for at, x in NS if at < m.start()]; n = n if n.startswith('std.') or not ns else f'{ns[-1]}.{n}'
                         if not n.startswith('std.') or '#' in n or re.match(r'std\.(rt|perf|sys|ffi|os|sync)\.', n): continue
                         if ONLY in n and all(s.can(u) for _, u in q) and '?' not in s.sh(ret or 'str', 'r'): s.fns.append((n, q, ret, fl))
@@ -157,7 +157,7 @@ def one(i):
     if rc: return s, len(E), [('STILL REFUSED', '', (o + er)[:1500])], why
     for m in ['--dev', '--release']:
         for _ in range(25):
-            at = write(); rc, o, er = go(d, 'run', *([m] if m == '--release' else []), 'cf.main'); R = {int(l.split()[0]): l.split()[1:] for l in o.split('\n') if l.strip()}
+            at = write(); rc, o, er = go(d, 'run', *([m] if m == '--release' else []), 'cf.main'); R = {int(l.split()[0]): [x for x in l.split(' ') if x][1:] for l in o.split('\n') if l.strip()}   # only at plain spaces: a value can hold U+00A0
             if rc == 0 or not R and rc != 'HANG' and prune(o + er, at): 
                 if rc == 0: break
                 continue

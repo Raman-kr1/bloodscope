@@ -22,6 +22,7 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 | Regex: multiline `^` after the final newline | #2204 |
 | Markdown: list item starting with a link definition | #2260 |
 | Two workspaces sharing one `--db` | #1222 |
+| `bjq`: `strftime` and `mktime` refuse date arrays with fewer than 8 values | #2538 |
 | `bjq` has no `@urid` | #427 |
 | `f(v, g(mut v))`: `f` sees the changed `v` | #917 |
 | A constant that breaks a type's `where` rule passes `blood check`, then stops at run time | #2647 |
@@ -48,6 +49,8 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 - SQL: comparing a column of a `UNION ALL` view that mixes TEXT and INTEGER. SQLite's manual says which affinity applies is "indeterminate".
 - semver: npm treats 99999999999999999999999 and 99999999999999999999998 as equal. Blood tells them apart, which is right.
 - semver: `<=0, >=0.0.0-a` doesn't match `0.0.0-b`. That is Cargo's rule, which `pkg/semver` follows; npm says it matches.
+- `std.mem.trim_heap()` asks the operating system to free memory, so a const and a run-time call can differ.
+- jq: `.[1:] //= 1` on a text is always an error in jq. After a pipe, as in `fromstream(tostream) | (.[1:] //= 1)`, `bjq` leaves the text as it is. Real, but too odd to report.
 - jq: `path(abs)` and `path(ltrimstr("x"))` work in jq when the value stays the same. `bjq` refuses them. Real, but too odd to report.
 - `file:` URLs with `..`: Node keeps a path segment it should drop.
 - `bcsv stats --jobs N`: the last digits of the mean and deviation can change with N. The docs don't promise otherwise.
