@@ -24,10 +24,11 @@ def plan(logs, sha, seed, link):
     return out
 def gh(*a, body=None): return subprocess.run(['gh', *a], input=body, stdout=subprocess.PIPE, text=True, check=True).stdout
 def post(items):
+    me = os.environ['GITHUB_REPOSITORY_OWNER']   # tagged and assigned, so GitHub sends a notification now and for every later comment
     there = {i['title']: i['number'] for i in json.loads(gh('issue', 'list', '--label', 'candidate', '--state', 'open', '--limit', '500', '--json', 'number,title'))}
     for t, b in items:
         if t in there: gh('issue', 'comment', str(there[t]), '--body-file', '-', body='Seen again.\n\n' + b)
-        else: gh('issue', 'create', '--title', t, '--label', 'candidate', '--body-file', '-', body=b)
+        else: gh('issue', 'create', '--title', t, '--label', 'candidate', '--assignee', me, '--body-file', '-', body=f'@{me}\n\n{b}')
         print('comment' if t in there else 'new issue', '|', t)
 def check():
     global gh; calls = []; old = gh; KNOWN.clear(); KNOWN['url'] = (9, 'x')
@@ -39,8 +40,8 @@ def check():
         group('a', [('cron', 0), ('csv', 3), ('toml', 'broken'), ('const-self', 4), ('url', 9)]); assert len(plan(d, 'abc', '7', 'L')) == 1; group('a', [('csv', 3), ('url', 10)]); assert len(plan(d, 'abc', '7', 'L')) == 2; group('a', [('cron', 0), ('csv', 3), ('toml', 'broken'), ('const-self', 4), ('url', 9)]); group('b', [('sql', 2)], held=True)
         p = plan(d, 'abc', '7', 'L'); assert [t for t, _ in p] == ['[csv] Blood differs from the expected result', '[b] A program crashed'], p
         assert '````text\nping @someone\n```\nend #1\n````' in p[0][1] and 'sql' not in p[1][1] and '@someone' not in p[1][1]
-        gh = lambda *a, body=None: calls.append(a) or json.dumps([{'number': 5, 'title': p[0][0]}]); post(p); gh = old
-        assert calls[1][:3] == ('issue', 'comment', '5') and calls[2][:2] == ('issue', 'create') and len(calls) == 3, calls
+        gh = lambda *a, body=None: calls.append((*a, body)) or json.dumps([{'number': 5, 'title': p[0][0]}]); os.environ['GITHUB_REPOSITORY_OWNER'] = 'me'; post(p); gh = old
+        assert calls[1][:3] == ('issue', 'comment', '5') and calls[2][:2] == ('issue', 'create') and 'me' in calls[2] and calls[2][-1].startswith('@me\n') and len(calls) == 3, calls
         group('c', [(n, 1) for n in ('yaml', 'semver', 'lua', 'jq', 'awk')]); m = plan(d, 'abc', '7', 'L'); assert len(m) == 1 and m[0][1].count('\n- ') == 7, m
     print('ok')
 if __name__ == '__main__':

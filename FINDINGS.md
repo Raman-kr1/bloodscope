@@ -11,12 +11,7 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 | [#7981](https://github.com/anomalyco/blood/issues/7981) | `lint --fix` unwraps `provide { std.mem.Arena } { x }` in a call argument and changes the result | Open |
 | [#8005](https://github.com/anomalyco/blood/issues/8005) | A `match` on an owned tuple or struct is refused or accepted depending on the order of two arms that can't overlap. Possibly related to #1428 | Open |
 | [#10877](https://github.com/anomalyco/blood/issues/10877) | `bfd` lists entries inside a top folder named like `-rf` without `./` (`-rf/a`; fd 10.5.2 prints `./-rf/a`). Found by `fuzzers/tools.py`, which counts it as `known` | Open |
-
-## Found, not reported yet
-
-| Tool | Bug |
-|---|---|
-| `bjq` 0.1.2 | `paths(f)` doesn't run `f` on the whole document, so `["aB"]` with `paths(test("a"))` prints `[0]` and exits 0. jq 1.8.2 stops with an error and exits 5. Found by CI: [bloodscope #4](https://github.com/Raman-kr1/bloodscope/issues/4) |
+| [#10936](https://github.com/anomalyco/blood/issues/10936) | `bjq`: `paths(f)` doesn't run `f` on the whole document, so `["aB"]` with `paths(test("a"))` prints `[0]` where jq 1.8.2 stops with an error. First bug found by CI ([bloodscope #4](https://github.com/Raman-kr1/bloodscope/issues/4)) | Open |
 
 ## Real, but already reported by others
 
