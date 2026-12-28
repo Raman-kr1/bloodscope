@@ -1,5 +1,5 @@
 import sys, random, subprocess, time, os, shutil, tempfile
-AWK = shutil.which('original-awk') or '/usr/bin/awk'   # the same awk as on macOS; the package has this name on Ubuntu
+AWK = [shutil.which('original-awk') or '/usr/bin/awk'] + [x for x in [shutil.which('gawk')] if x]   # the awk macOS has (this is its name on Ubuntu), and GNU's: only a difference from both counts
 kind, seed, secs, binp = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
 R = random.Random(seed); C = R.choice; E = dict(os.environ, LC_ALL='C')
 def run(a, i):
@@ -33,7 +33,10 @@ while time.time() < end:
     i = data().encode(); n += 1
     if kind == 'awk':
         prog = C(['', 'NR > 1 ', '$1 ', '/a/ ', 'NR==2,/b/ ', '!($1 in s) ']) + '{ ' + '; '.join(st(R.randint(1, 2)) for _ in range(R.randint(1, 2))) + ' }' + C(['', ' END { print NR, x }'])
-        o = C([[], [], ['-F,'], ['-F\t'], ['-F[ ,]'], ['-v', 'OFS=-']]); a, b = run([binp] + o + [prog], i), run([AWK] + o + [prog], i); lab = o + [prog]
+        o = C([[], [], ['-F,'], ['-F\t'], ['-F[ ,]'], ['-v', 'OFS=-']]); a = run([binp] + o + [prog], i); lab = o + [prog]
+        for x in AWK:
+            b = run([x] + o + [prog], i)
+            if a[:2] == b[:2] or (a[0] and b[0]): break
     else:
         o = R.sample(['-n', '-r', '-u', '-f', '-b', '-s', '-g', '-h', '-V', '-M', '-d', '-i'], R.randint(0, 3)) + C([[], ['-k2'], ['-k1,1'], ['-k2,2n'], ['-k2,2r', '-k1,1n'], ['-k1.2,1.3'], ['-k2b,2'], ['-k3nr', '-k1'], ['-t,', '-k2'], ['-t,', '-k2,2n'], ['-t ', '-k1.2,2.1r']])
         a, b = run([binp] + o, i), run(['/usr/bin/sort'] + o, i); lab = o

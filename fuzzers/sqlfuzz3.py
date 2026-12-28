@@ -3,7 +3,7 @@ REF = sys.argv[5]
 seed, secs, binp, mode = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3], sys.argv[4]
 R = random.Random(seed); C = R.choice
 def run(b, sql):
-    try: p = subprocess.run([b] + (['-separator', '\t'] if b == REF else []) + [':memory:', sql], capture_output=True, timeout=10)
+    try: p = subprocess.run([b] + (['-separator', '\t', '-escape', 'off'] if b == REF else []) + [':memory:', sql], capture_output=True, timeout=10)
     except subprocess.TimeoutExpired: return ('TIMEOUT', b'', b'')
     return (p.returncode, p.stdout, p.stderr)
 lits = ['0', '1', '-1', '2', '10', 'NULL', '1.5', '-0.5', '1e3', "''", "'a'", "'A'", "'abc'", "'10'", "' 7 '", "'1.5x'", "'é'", "x'61'", "x''", '9223372036854775807', '-9223372036854775808', '0.1', "'2024-02-29'", "'%a_'", '3.0', "'-0'"]

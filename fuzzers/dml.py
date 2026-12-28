@@ -73,7 +73,7 @@ def run(b,f,sql):
 def script():
     global db; db=DB(); q=[create()]
     for _ in range(R.randint(4,28)): q.append(st())
-    q+=['COMMIT']; q+=["SELECT '%s',quote(%s) FROM %s ORDER BY %s"%(t,'),quote('.join(db.t[t]['c']),t,', '.join(db.t[t]['c'])) for t in db.t]
+    q+=['COMMIT']; q+=["SELECT '%s',quote(%s) FROM %s ORDER BY %s"%(t,'),quote('.join(db.t[t]['c']),t,', '.join('quote(%s)'%x for x in db.t[t]['c'])) for t in db.t]   # quote: 1 and 1.0 sort as equal
     return q
 def norm(o,e):
     return o

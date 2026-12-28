@@ -33,8 +33,10 @@ inp='\n'.join('p|%s|'%s.encode().hex() if b is None else 'r|%s|%s'%(s.encode().h
 p=subprocess.run([S+'/bin/urldiff'],input=inp,capture_output=True,text=True); O=p.stdout.split('\n')[:-1]
 if len(O)!=N: print('!! blood stopped rc',p.returncode,len(O),'of',N,repr(cs[len(O)]) if len(O)<N else '',p.stderr[:500])
 E=json.loads(subprocess.run(['node',S+'/npmref/url.mjs'],input=json.dumps(cs),capture_output=True,text=True).stdout)
-F=['href','scheme','user','pass','host','port','path','search','hash','origin']; k=collections.Counter(); rows=[]
+F=['href','scheme','user','pass','host','port','path','search','hash','origin']; k=collections.Counter(); rows=[]; known=0
 for c,e,g in zip(cs,E,O):
+    # Node takes a relative URL on mailto:x or data:x, which the standard refuses; Blood's handling of xn-- is documented; Node keeps some .. in file: URLs
+    if g=='ERR' and e is not None and c[1] in ('mailto:x','data:x y','non-special:opaque?q#f') or e is None and g!='ERR' and 'xn--' in c[0].lower() or e and g!='ERR' and e[0]!=bytes.fromhex(g.split('|')[0]).decode('utf-8','replace') and e[0].startswith('file:') and ('..' in c[0] or '%2e' in c[0].lower()): known+=1; continue
     if g=='ERR': 
         if e is not None: rows.append(('blood refuses',c,e[0],'ERR'))
         continue
@@ -44,7 +46,7 @@ for c,e,g in zip(cs,E,O):
     if v[8]=='#': v[8]=''
     for i,n in enumerate(F):
         if e[i]!=v[i]: rows.append((n,c,e[i]+'   <'+e[0]+'>',v[i]+'   <'+v[0]+'>')); break
-print('seed',seed,'urls',N,'valid',sum(e is not None for e in E),'diff',len(rows),dict(collections.Counter(r[0] for r in rows)))
+print('seed',seed,'urls',N,'valid',sum(e is not None for e in E),'diff',len(rows),'known',known,dict(collections.Counter(r[0] for r in rows)))
 for r in sorted(rows,key=lambda r:len(r[1][0])+len(r[1][1] or '')):
     k[r[0]]+=1
     if k[r[0]]<=6: print(' [%s] %r base=%r\n     node  %r\n     blood %r'%(r[0],r[1][0],r[1][1],r[2],r[3]))

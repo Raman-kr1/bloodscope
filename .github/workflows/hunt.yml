@@ -47,6 +47,7 @@ jobs:
         name: Build the compiler with the release Blood pins for this
         run: |
           python3 run.py --check
+          python3 .github/issues.py --check
           mkdir -p "$BLOODSCOPE_WORK/seed"
           tag=$(jq -r .tag blood/.github/release/seed.json)
           curl -fsSL "https://github.com/anomalyco/blood/releases/download/$tag/blood-${tag#v}-linux-x86_64.tar.gz" -o seed.tar.gz
@@ -59,10 +60,8 @@ jobs:
           cd ..
           mv blood "$BLOODSCOPE_WORK/src-v$("$BLOODBIN" --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
       - if: steps.pick.outputs.skip != 'true'
-        name: Build the test programs and references
-        run: |
-          python3 run.py setup
-          python3 run.py cases
+        name: Are the reported bugs still there?
+        run: python3 run.py cases
       - if: steps.pick.outputs.skip != 'true'
         run: tar --zstd -cf work.tar.zst -C "$BLOODSCOPE_WORK" --exclude=./cache --exclude=./seed --exclude=./tmp --exclude='./src-*/.git' .
       - if: steps.pick.outputs.skip != 'true'
@@ -72,8 +71,9 @@ jobs:
   test:
     needs: build
     if: needs.build.outputs.skip != 'true'
+    name: ${{ matrix.group }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75 # longer than the test step's own limit, so a slow test can't stop the logs from being saved
+    timeout-minutes: 90 # longer than the test step's own limit, so a slow test can't stop the logs from being saved
     strategy:
       fail-fast: false
       matrix:
@@ -83,8 +83,8 @@ jobs:
           - {group: engines, tests: engines const-math const-std const-data const-self provide}
           - {group: rules, tests: prove prove-self refine language}
           - {group: lint, tests: lintfix lintfuzz lintmut-clone lintmut-arena lintmut-get}
-          - {group: packages, tests: std-json std-text std-float std-time std-path std-big decimal zones regex yaml toml cron semver csv bitmap rational gzip url lua markdown}
-          - {group: tools, tests: sql sql-write jq awk sort sed diff grep toml-edit bcsv wc sd fd hash}
+          - {group: packages, programs: stddiff decdiff pkgdiff newdiff urldiff luadiff bmd, tests: std-json std-text std-float std-time std-path std-big decimal zones regex yaml toml cron semver csv bitmap rational gzip url lua markdown}
+          - {group: tools, programs: bsqlitecli bjq bawk2 bsort bsed bdiff bgrep btoml bcsv bwc blood_sd bfd bhash, tests: sql sql-write jq awk sort sed diff grep toml-edit bcsv wc sd fd hash}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -97,12 +97,16 @@ jobs:
       - name: Install the reference tools
         run: |
           mkdir -p "$BLOODSCOPE_WORK" && tar --zstd -xf work.tar.zst -C "$BLOODSCOPE_WORK" && rm work.tar.zst
-          sudo apt-get update -qq && sudo apt-get install -yqq --no-install-recommends ed original-awk ripgrep tzdata-legacy
+          sudo apt-get update -qq && sudo apt-get install -yqq --no-install-recommends ed gawk original-awk ripgrep tzdata-legacy
+          find /opt/hostedtoolcache/node -path '*/26.*/x64/bin' -maxdepth 3 | sort -V | tail -1 | grep . >> "$GITHUB_PATH" # older ones follow an older URL standard
           if [ "${{ matrix.group }}" = tools ]; then docker build -q -t bloodscope-ref refs/docker; fi
           # the last step relies on the kernel log to notice a crash, so prove that it does
           python3 -c 'import ctypes; ctypes.string_at(0)' || true
           sudo dmesg | grep -q segfault
           sudo dmesg -C
+      - if: matrix.programs
+        name: Build the test programs and references
+        run: python3 run.py setup ${{ matrix.programs }}
       - name: Test
         timeout-minutes: 60
         run: |
@@ -130,7 +134,7 @@ jobs:
     if: always() && needs.build.result == 'success' && needs.build.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions: {contents: write}
+    permissions: {contents: write, issues: write}
     env: {SHA: '${{ needs.build.outputs.sha }}'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,5 +161,9 @@ jobs:
             awk -F'\t' '{print "| " $4 " | " $5 " | " $6 " | " $7 " |"}' /tmp/new.tsv
             find /tmp/logs -name HELD_BACK.txt -printf 'Held back after a crash: %h\n'
           } >> "$GITHUB_STEP_SUMMARY"
+      # a repeat with a chosen seed or an older commit is for a person who is already looking
+      - name: Open an issue for each new difference
+        if: ${{ !inputs.seed && (inputs.ref || 'dev') == 'dev' }}
+        run: git checkout -q "$GITHUB_SHA" && python3 .github/issues.py /tmp/logs
       - name: Fail if a test did not finish
         run: "! grep -P '\\tbroken\\t' /tmp/new.tsv"

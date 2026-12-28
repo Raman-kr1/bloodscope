@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Blood bug hunting, one command.
   ./run.py                 list the tests
-  ./run.py setup           build the Blood programs and reference tools the tests need
+  ./run.py setup [PROG..]  build the Blood programs and reference tools the tests need (or only these programs)
   ./run.py cases           is each reported bug still there?
   ./run.py NAME... [-s N]  run tests with seed N (default: a new one each time); 'all' runs everything
   ./run.py --check         check that logs are read correctly
@@ -45,29 +45,37 @@ TESTS = {
  'provide': ('provide order, wrappers and cleanup vs a Python model', ['provide.py', W, '{s}', '55']), 'bcsv': ('bcsv vs Python, and with --jobs or an index', ['csvtool.py', W, '{s}', '40']),
  'wc': ('bwc vs GNU wc, in Docker', ['tools.py', W, 'wc', '{s}', '1500']), 'sd': ('blood-sd vs sd, in Docker', ['tools.py', W, 'sd', '{s}', '4000']), 'fd': ('bfd vs fd, in Docker', ['tools.py', W, 'fd', '{s}', '1500']), 'hash': ('bhash vs sha256sum and b3sum, in Docker', ['tools.py', W, 'hash', '{s}', '300']),
 }
+# Tests with differences that are already explained: (most differences to expect, why). GitHub opens an issue only above that number.
+# ponytail: a new bug can hide below the limit; teach the test to skip its known case, then remove it here.
+KNOWN = {
+ 'lintmut-arena': (54, '#7981'), 'const-math': (6, '#1740: a minus before a literal'), 'language': (17, 'old examples that newer Blood refuses; the list needs an update'),
+ 'markdown': (600, 'mostly tabs and blank lines inside HTML blocks, not sorted out yet'), 'grep': (130, 'ripgrep oddities: -g "#x", -g "a ", --crlf, --count-matches with $'),
+ 'awk': (120, 'NF = 2.5, %c of nothing, x-- inside a comparison'), 'jq': (5, 'odd error order in jq'), 'regex': (4, 'captures and empty repeats'), 'provide': (4, 'setup order of unrelated layers, not documented'),
+}
 def sh(*a, **k): return subprocess.run(a, capture_output=True, text=True, errors='replace', **k)
 JQSUM = {'linux': 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f', 'darwin': '2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e'}
 def get(url, algo, want):
     d = urllib.request.urlopen(url, timeout=120).read(); got = hashlib.new(algo, d).hexdigest()
     if got != want: sys.exit(f'wrong checksum for {url}: {got}')
     return io.BytesIO(d)
-def setup():
+def setup(only=()):
     """clone the Blood release that matches the compiler, add harness/, build everything into W/bin"""
     for d in 'bin', 'tmp', 'py': os.makedirs(f'{W}/{d}', exist_ok=True)
     v = 'v' + re.search(r'\d+\.\d+\.\d+', sh(B, '--version').stdout)[0]; src = f'{W}/src-{v}'
     if not os.path.exists(src): print('cloning', v); subprocess.run(['git', '-c', 'advice.detachedHead=false', 'clone', '-q', '--depth', '1', '--branch', v, 'https://github.com/anomalyco/blood', src], check=True)
     for h in os.listdir(H + '/harness'): shutil.copytree(f'{H}/harness/{h}', f'{src}/apps/{h}', dirs_exist_ok=True)
-    shutil.copy(H + '/fuzzers/ref.lua', W + '/py/'); bad = []
+    shutil.copy(H + '/fuzzers/ref.lua', W + '/py/'); bad = []; need = lambda *p: not only or set(p) & set(only)
     for ns, out in [(x, x) for x in 'bdiff bgrep bjq bmd bsed bsort btoml pkgdiff luadiff decdiff urldiff newdiff stddiff bwc bhash bcsv bfd'.split()] + [('bawk2', 'bawk2'), ('bsqlitecli', 'bsqlite'), ('blood_sd', 'blood-sd')]:
-        p = sh(B, 'build', ns + '.main', '-o', b + out, cwd=src); print('ok  ' if p.returncode == 0 else 'FAIL', ns, p.stderr[-300:] if p.returncode else ''); p.returncode and bad.append(ns)
-    if not os.path.exists(W + '/npmref/node_modules'): shutil.copytree(H + '/refs/npm', W + '/npmref', dirs_exist_ok=True); subprocess.run(['npm', 'ci', '--ignore-scripts', '--silent'], cwd=W + '/npmref')
-    if not os.path.exists(b + 'goref'): subprocess.run(['go', 'build', '-o', b + 'goref', '.'], cwd=H + '/refs/go')
-    if not os.path.exists(W + '/lua51/lua-5.1.5/src/lua'):
+        if not need(ns): continue
+        p = sh(B, 'build', ns + '.main', '-o', b + out, cwd=src); print('ok  ' if p.returncode == 0 else 'FAIL', ns, p.stderr[-300:] if p.returncode else '', flush=True); p.returncode and bad.append(ns)
+    if need('pkgdiff', 'urldiff', 'bmd') and not os.path.exists(W + '/npmref/node_modules'): shutil.copytree(H + '/refs/npm', W + '/npmref', dirs_exist_ok=True); subprocess.run(['npm', 'ci', '--ignore-scripts', '--silent'], cwd=W + '/npmref')
+    if need('pkgdiff') and not os.path.exists(b + 'goref'): subprocess.run(['go', 'build', '-o', b + 'goref', '.'], cwd=H + '/refs/go')
+    if need('luadiff') and not os.path.exists(W + '/lua51/lua-5.1.5/src/lua'):
         tarfile.open(fileobj=get('https://www.lua.org/ftp/lua-5.1.5.tar.gz', 'sha256', '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333')).extractall(W + '/lua51', filter='data'); subprocess.run(['make', '-s', '-C', W + '/lua51/lua-5.1.5', 'generic'], check=True)
-    if not os.path.exists(W + '/sqlite355'):
+    if need('bsqlitecli') and not os.path.exists(W + '/sqlite355'):
         n = 'sqlite-amalgamation-3550000'; zipfile.ZipFile(get(f'https://sqlite.org/2026/{n}.zip', 'sha3_256', 'd1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214')).extractall(W + '/tmp')
         subprocess.run(['cc', '-O2', '-DSQLITE_THREADSAFE=0', '-DSQLITE_ENABLE_MATH_FUNCTIONS', 'shell.c', 'sqlite3.c', '-o', W + '/sqlite355', '-lm'], cwd=f'{W}/tmp/{n}', check=True)
-    if not os.path.exists(JQ):
+    if need('bjq') and not os.path.exists(JQ):
         os.makedirs(W + '/jqref', exist_ok=True); open(JQ, 'wb').write(get('https://github.com/jqlang/jq/releases/download/jq-1.8.2/' + os.path.basename(JQ), 'sha256', JQSUM[sys.platform]).read()); os.chmod(JQ, 0o755)
     sys.exit(bool(bad))
 def cases():
@@ -107,7 +115,7 @@ def main():
     a = sys.argv[1:]; seed = int(time.time()) % 100000
     if '-s' in a: i = a.index('-s'); seed = int(a[i + 1]); del a[i:i + 2]
     if not a: print(__doc__); [print(f'  {n:17}{w}') for n, (w, _) in TESTS.items()]; return
-    if a == ['setup']: setup()
+    if a[0] == 'setup': setup(a[1:])
     if a == ['cases']: return cases()
     if a == ['--check']: return check()
     if a == ['all']: a = list(TESTS)

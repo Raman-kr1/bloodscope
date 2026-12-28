@@ -19,7 +19,7 @@ BLOODBIN=/path/to/blood ./run.py engines    # test another compiler
 | `harness/` | Small Blood programs that expose packages to the tests |
 | `refs/` | Reference programs in JavaScript, Go, Perl and Ruby |
 | `out/` | Logs, plus a folder for each difference found by `incremental`. `results.tsv` has one line per test |
-| `.github/workflows/hunt.yml` | Runs everything on GitHub's computers |
+| `.github/workflows/hunt.yml` | Runs everything on GitHub's computers. `.github/issues.py` then lists what it found as issues |
 
 - This folder is its own git repository. The Blood checkout around it ignores it through `.git/info/exclude`. Save changes with `git add . && git commit -m "update" && git push`.
 - `out/` (logs) isn't uploaded.
@@ -34,8 +34,10 @@ GitHub builds the newest Blood compiler and runs every test every 6 hours, unles
 
 - **Results:** `history.tsv` on the [`results`](../../tree/results) branch has one line per test and run: commit, seed and number of differences. `broken` means the test itself didn't finish, and makes the run red.
 - **Logs:** on the run's page under Artifacts, for 90 days.
+- **Issues:** a test with new differences gets an issue here, labelled `candidate`: nobody has checked it yet, and most turn out not to be Blood bugs. While it is open, later finds of that test become comments. After checking, the label becomes `reported` (it is now an issue in Blood's repository) or `not-a-bug`.
+- **Noisy tests:** `KNOWN` in `run.py` says how many explained differences to expect from a test. Only more than that opens an issue.
 - **Repeat a run:** `gh workflow run hunt.yml -f ref=<Blood commit> -f seed=<seed>`, or `./run.py NAME -s <seed>` on your own computer.
-- **No restarts:** a run takes about an hour, far below GitHub's 6 hour limit, and the next one uses a new seed. If one test group stops, the others still save their logs.
+- **No restarts:** a run takes well under an hour, far below GitHub's 6 hour limit, and the next one uses a new seed. If one test group stops, the others still save their logs.
 - **After a crash,** the logs of that group are held back and only the seed is shown, because a crash in safe code is reported privately first.
 
 ## Reporting

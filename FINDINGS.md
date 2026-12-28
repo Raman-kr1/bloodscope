@@ -73,6 +73,7 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 | WebAssembly (WASI) vs the same references: std, decimal, bitmap, rational, gzip, Lua | about 1.2 million comparisons |
 | Reaching a host service from `caps: [.Stdio]` | 7 hand-written attempts, all refused |
 | `provide` order, wrappers, nesting and cleanup vs a Python model (`fuzzers/provide.py`) | 92 programs, 89 match. The 3 others are not settled: the one looked at differs only in the setup order of unrelated layers |
+| Linux x86-64, on GitHub: every test, on `dev` at `209e13409` | 1 run, seed 1, no new bug. `sed`, `sort` and `diff` have 0 differences from the GNU tools |
 
 ## Not tested yet
 
@@ -80,7 +81,6 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 - `where` rules on signed and float types
 - `caps` and `Grant` between packages
 - WebAssembly for the packages in `pkgdiff` (it uses files, so it doesn't link for WASI)
-- Linux: everything above ran on macOS arm64
 
 ## Earlier stale-build bugs in Blood, all fixed
 

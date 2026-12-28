@@ -53,14 +53,17 @@ def case(i):
         if a[0] in ('count', 'stats'):
             for j in '2', '8':
                 q = run([*D, '--jobs', j, *a, 'f.csv'], d)
-                if q[:2] != p[:2]: say(f'--jobs {j} differs ' + ' '.join(a), p, q)
+                if not same(a, p, q): say(f'--jobs {j} differs ' + ' '.join(a), p, q)
     st = r.choice(['1', '2', '7', '256']); ix = run([*D, 'index', '--stride', st, *r.choice([[], ['--jobs', '4']]), 'f.csv'], d)
     if (ix[0] == 0) != (plain[0][0] == 0): say('index exit differs from count', ix, plain[0])
     for a, p in zip(cmds, plain):
         for j in [[], ['--jobs', '4']] if a[0] in ('count', 'stats') else [[]]:
             q = run([*D, *j, *a, 'f.csv'], d)
-            if q[:2] != p[:2]: say(f'with index stride {st} {j} ' + ' '.join(a), p, q)
+            if not same(a, p, q): say(f'with index stride {st} {j} ' + ' '.join(a), p, q)
     shutil.rmtree(d, ignore_errors=True); return bad
+def same(a, p, q):   # stats adds in another order with --jobs or an index, so its last digits may change
+    if a[0] != 'stats' or p[0] or q[0]: return p[:2] == q[:2]
+    x, y = (o[1].decode().replace('\n', ',').split(',') for o in (p, q)); return len(x) == len(y) and all(s == t or None not in (num(s), num(t)) and abs(num(s) - num(t)) <= 1e-9 * max(abs(num(s)), abs(num(t))) for s, t in zip(x, y))
 end = time.time() + SECS; i = n = 0; seen = {}
 with ThreadPoolExecutor(4) as ex:
     while time.time() < end:

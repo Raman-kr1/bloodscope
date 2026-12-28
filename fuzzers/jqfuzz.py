@@ -1,4 +1,4 @@
-import sys, random, subprocess, time, json, collections
+import sys, random, re, subprocess, time, json, collections
 seed, secs, bj, jq = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3], sys.argv[4]
 GP = 'getpath(["a","b"])'
 R = random.Random(seed); C = R.choice
@@ -32,7 +32,7 @@ def f(d):
     if k == 17: return f"({g()} as {{a: $p}} ?// [$p] | [$p])"
     if k == 18: return f"{C(['map', 'select', 'sort_by', 'group_by', 'unique_by', 'min_by', 'max_by', 'with_entries', 'walk', 'del', 'path', 'to_entries|map', 'any', 'all', 'map_values', 'first', 'last', 'isempty', 'paths', 'recurse_down?//', 'add', 'pick', 'limit(2;.),', 'label $f | 1,']).replace('recurse_down?//', 'first')}({g()})"
     return f"(def h($v; g): [$v, g]; h({g()}; {g()}))"
-end = time.time() + secs; n = eq = 0; D = []
+end = time.time() + secs; n = eq = known = 0; D = []
 while time.time() < end:
     q = f(R.randint(1, 3)); i = '\n'.join(json.dumps(val(3), ensure_ascii=R.random() < .5) for _ in range(6)); n += 1
     a = run(bj, q, i); b = run(jq, q, i)
@@ -41,7 +41,9 @@ while time.time() < end:
     for l in i.split('\n'):
         x, y = run(bj, q, l), run(jq, q, l)
         if x[:2] != y[:2]: a, b, i = x, y, l; break
+    # bjq has no @urid (#427); jq 1.8 dropped leaf_paths; jq reads any array as a date
+    if '@urid' in q or re.search(rb'an array is not a number of seconds|requires (parsed|array of)', a[2]) or b'leaf_paths/0 is not defined' in b[2]: known += 1; continue
     D.append((q, i, a, b))
-print('jq seed', seed, 'filters', n, 'equal', eq, 'different', len(D))
+print('jq seed', seed, 'filters', n, 'equal', eq, 'different', len(D), 'known', known)
 D.sort(key=lambda d: (not (d[2][0] == 'TIMEOUT' or (isinstance(d[2][0], int) and (d[2][0] < 0 or d[2][0] > 5))), len(d[0]) + len(d[1]) // 3))
 for q, i, a, b in D[:16]: print(repr(q), '<<<', i[:160], '\n   bjq', a[0], (a[1] + a[2])[:170], '\n   jq ', b[0], (b[1] + b[2])[:170])
