@@ -68,7 +68,7 @@ def cmpone(s, x):
     b = run(REF, s + x); a = run(binp, s + x)
     if a[0] == 'TIMEOUT' or (isinstance(a[0], int) and (a[0] < 0 or a[0] > 2)): diffs.append(('CRASH', s, x, a, b)); return
     if b[0] != 0:
-        if a[0] == 0: diffs.append(('ACCEPTS', s, x, a, b))
+        if a[0] == 0 and b'integer overflow' not in b[2]: diffs.append(('ACCEPTS', s, x, a, b))   # SQLite may calculate a part that isn't needed
         return
     if a[0] != 0:
         ref += 1; m = ''.join(c for c in a[2].decode(errors='replace').strip()[:110] if not c.isdigit())

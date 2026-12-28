@@ -155,7 +155,8 @@ elif kind=='cron':
             d+=D.timedelta(days=1)
         return 'none'
     ref=[vix(*c) for c in cs]; out=blood(['cron|%s|%d|'%(H(c),t*10**9) for c,t in cs])
-    report([(c,e,g[:-9] if g[-1:].isdigit() else g) for c,e,g in zip(cs,ref,out)],lambda i,e,g:'ref-err' if e.startswith('ERR') else 'time')
+    report([(c,e,'none' if e=='none' and g.strip()=='CERR' else g[:-9] if g[-1:].isdigit() else g) for c,e,g in zip(cs,ref,out)]   # a date that never comes, like 30 February, is refused by design
+        ,lambda i,e,g:'ref-err' if e.startswith('ERR') else 'time')
 elif kind=='csv':
     cs=[''.join(R.choice(['a','b',',',',','"','""','\n','\r\n','\r',' ','é','"a,b"','"x\ny"','"q""q"']) for _ in range(R.randint(1,10))) for _ in range(N)]
     import csv,io

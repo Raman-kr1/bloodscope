@@ -15,7 +15,7 @@ os.environ['BLOOD_CACHE_DIR'] = W + '/cache'   # keep about 140 MB per test proj
 # name: (what must hold, script arguments). {s} is the seed, W the work folder.
 TESTS = {
  'incremental': ('cached build == clean build, after random edits', ['incremental.py', W, '{s}', '55']),
- 'incremental-self': ('the test above notices a stale cache (must report differences)', ['incremental.py', W, '{s}', '30', '--selftest']),
+ 'incremental-self': ('the test above notices a stale cache (must report differences)', ['incremental.py', W, '{s}', '300', '--selftest']),
  'incremental-rough': ('the same, after killed and overlapping commands', ['incremental.py', W, '{s}', '55', '--rough']),
  'external': ('cached build == clean build, after C, library and package changes', ['external.py', W]),
  'engines': ('vm == native dev == native release == Python, on random programs', ['engines.py', W, '{s}', '90']),
@@ -31,7 +31,7 @@ TESTS = {
  'prove': ('a value accepted for `type R = u8 where ..` never breaks the rule; indexes and matches too', ['provefuzz.py', W, '{s}', '500', '3']),
  'prove-self': ('the test above notices a broken rule (must report problems)', ['provefuzz.py', W, '{s}', '60', '1', '--selftest']),
  'refine': ('invalid refinement types are refused', ['refrun.py', W, 'ref_bad.txt']),
- 'language': ('examples from the language reference pass', ['vt.py', W, 'lang_tests.txt', 'vm']),
+ 'language': ('examples from the language reference pass on all three engines', ['vt.py', W, 'lang_tests.txt']),
  'std-json': ('std vs Python', ['drive.py', 'json', '{s}', b + 'stddiff']), 'std-text': ('std vs Python', ['drive.py', 'text', '{s}', b + 'stddiff']), 'std-float': ('std vs Python', ['drive.py', 'float', '{s}', b + 'stddiff']),
  'std-time': ('std vs Python', ['drive.py', 'time', '{s}', b + 'stddiff']), 'std-path': ('std vs Python', ['drive.py', 'path', '{s}', b + 'stddiff']), 'std-big': ('std vs Python', ['drive.py', 'big', '{s}', b + 'stddiff']),
  'decimal': ('pkg/decimal vs Python', ['dec.py', W, '{s}', '120000']), 'zones': ('pkg/time vs Python zoneinfo', ['pk_tz.py', W, '{s}', '40000']),
@@ -48,9 +48,9 @@ TESTS = {
 # Tests with differences that are already explained: (most differences to expect, why). GitHub opens an issue only above that number.
 # ponytail: a new bug can hide below the limit; teach the test to skip its known case, then remove it here.
 KNOWN = {
- 'lintmut-arena': (54, '#7981'), 'const-math': (6, '#1740: a minus before a literal'), 'language': (17, 'old examples that newer Blood refuses; the list needs an update'),
+ 'lintmut-arena': (54, '#7981'), 'const-math': (6, '#1740: a minus before a literal'),
  'markdown': (600, 'mostly tabs and blank lines inside HTML blocks, not sorted out yet'), 'grep': (130, 'ripgrep oddities: -g "#x", -g "a ", --crlf, --count-matches with $'),
- 'awk': (120, 'NF = 2.5, %c of nothing, x-- inside a comparison'), 'jq': (5, 'odd error order in jq'), 'regex': (4, 'captures and empty repeats'), 'provide': (4, 'setup order of unrelated layers, not documented'),
+ 'awk': (120, 'NF = 2.5, %c of nothing, x-- inside a comparison'), 'jq': (3, 'odd error order in jq'), 'regex': (4, 'captures and empty repeats'), 'provide': (4, 'setup order of unrelated layers, not documented'),
 }
 def sh(*a, **k): return subprocess.run(a, capture_output=True, text=True, errors='replace', **k)
 JQSUM = {'linux': 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f', 'darwin': '2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e'}
@@ -87,7 +87,7 @@ def cases():
 # How to read a log. Most tests end with a count; the others print a line when they finish (left) and a line per difference (right).
 COUNT = [r'(\d+) (?:differences|problems|results changed|runs with a difference)\b', r'\b(?:diff|different|bad) (\d+)', r'(?:\bdiff|\bkinds|\bscripts \d+|\bruns \d+) (\{.*?\})']
 LINES = {'drive.py': (r'cases (\d+) exit 0 outputs \1\b', r'^MISMATCH'), 'tomledit.py': (r'^seed \d+ edits', r'^== '), 'lintfix.py': (r' before=\d', r'CHANGED-RESULT'), 'lintfuzz.py': (r'^lines edited', r'^CHANGED'),
-         'vt.py': (r'^== \w+ .*passed=', r'^(?:    \s*(?:fail|FAIL) |LOAD|CHECK|HEAD)'), 'refrun.py': (r'^refused \d+ of', r'^ACCEPTED'), 'engines.py': (r'(?s)(?: passed=\d.*?){3}', r'failed=[1-9]'), 'provide.py': (r'^provide seed', r'^--- ')}
+         'vt.py': (r'(?s)(?:^== \w+ [^\n]*passed=\d.*?){3}', r'^(?:    \s*(?:fail|FAIL) |LOAD|CHECK|HEAD)'), 'refrun.py': (r'^refused \d+ of', r'^ACCEPTED'), 'engines.py': (r'(?s)(?: passed=\d.*?){3}', r'failed=[1-9]'), 'provide.py': (r'^provide seed', r'^--- ')}
 def verdict(n, rc, s):
     """-> number of differences, or None when the test itself didn't work"""
     if rc not in (0, 1) or re.search(r'^(?:Traceback|!! |INVALID)|NO SUMMARY', s, re.M): return None
@@ -98,7 +98,8 @@ def check():
     for n, rc, s, want in [('std-json', 0, 'json cases 80 exit 0 outputs 80 \n', 0), ('std-json', 0, 'json cases 80 exit 0 outputs 80 \nMISMATCH num 3', 1), ('std-json', 0, 'json cases 80 exit 0 outputs 79 ', None), ('cron', 0, 'cron seed 1 cases 3 diff 0 ref-ok 3\n{}', 0),
         ('decimal', 0, "seed 1 cases 9 diff {} {'cmp': 9}", 0), ('decimal', 0, "seed 1 cases 9 diff {'f64': 2, 'cmp': 1} {'cmp': 9}", 3), ('sql', 0, 'expr seed 1 queries 9 equal 9 refused 0 kinds {}', 0), ('grep', 0, "seed 1 runs 9 {'search': 13, 'files': 4}", 17),
         ('prove', 0, 'failed=22, expected 40 to stop\n9 accepted functions {}, 8 inputs, 0 problems', 0), ('const-self', 0, '9 expressions compared, 0 differences', None), ('const-self', 0, '9 expressions compared, 4 differences', 4), ('fd', 1, 'fd seed 1: 9 comparisons, 2 differences, 5 known', 2),
-        ('engines', 0, '1 vm passed=9 failed=0\n1 --dev passed=9 failed=0\n1 --release passed=8 failed=1', 1), ('engines', 0, '1 vm passed=9 failed=0', None), ('csv', 0, 'Traceback (most recent call last):', None), ('csv', 0, '!! node x', None), ('csv', 0, '', None), ('csv', 'timeout', 'diff 0', None)]:
+        ('engines', 0, '1 vm passed=9 failed=0\n1 --dev passed=9 failed=0\n1 --release passed=8 failed=1', 1), ('engines', 0, '1 vm passed=9 failed=0', None), ('language', 0, '== vm ok passed=2\n== dev ok passed=2\n== release ok passed=2', 0), ('language', 0, 'CHECK t1 rejected\n== vm ok passed=1\n== dev ok passed=1\n== release passed=0\n      fail cases=1', 2), ('language', 0, '== vm ok passed=2\n== dev error\n== release error', None),
+        ('csv', 0, 'Traceback (most recent call last):', None), ('csv', 0, '!! node x', None), ('csv', 0, '', None), ('csv', 'timeout', 'diff 0', None)]:
         assert verdict(n, rc, s) == want, (n, s, verdict(n, rc, s), want)
     print('ok')
 def one(n, seed):

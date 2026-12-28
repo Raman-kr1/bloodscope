@@ -12,6 +12,12 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 | [#8005](https://github.com/anomalyco/blood/issues/8005) | A `match` on an owned tuple or struct is refused or accepted depending on the order of two arms that can't overlap. Possibly related to #1428 | Open |
 | [#10877](https://github.com/anomalyco/blood/issues/10877) | `bfd` lists entries inside a top folder named like `-rf` without `./` (`-rf/a`; fd 10.5.2 prints `./-rf/a`). Found by `fuzzers/tools.py`, which counts it as `known` | Open |
 
+## Found, not reported yet
+
+| Tool | Bug |
+|---|---|
+| `bjq` 0.1.2 | `paths(f)` doesn't run `f` on the whole document, so `["aB"]` with `paths(test("a"))` prints `[0]` and exits 0. jq 1.8.2 stops with an error and exits 5. Found by CI: [bloodscope #4](https://github.com/Raman-kr1/bloodscope/issues/4) |
+
 ## Real, but already reported by others
 
 | What I hit | Issue |
@@ -39,6 +45,11 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 - YAML `emit` writes an empty value as `null` or the reverse. They are the same value.
 
 - `blood-sd` differs from `sd` when an empty match falls inside a character (`sd` splits it), and with `-f s` or `-f w`, where `sd` turns multi-line off.
+- Lua, "not a number" as text: Linux's C library writes `-nan`, macOS and Blood write `nan`.
+- A cron line for a date that never comes, like 30 February, is refused. npm's cron-parser accepts it and finds no time.
+- SQL: `1 IN (1, 2, 3, abs(-9223372036854775808))` is an overflow error in SQLite and 1 in `bsqlite`, which stops at the match. With only two values in the list, SQLite stops at the match too.
+- SQL: rows that sort as equal (1 and 1.0) can come out in another order.
+- jq: `path(abs)` and `path(ltrimstr("x"))` work in jq when the value stays the same. `bjq` refuses them. Real, but too odd to report.
 - `file:` URLs with `..`: Node keeps a path segment it should drop.
 - `bcsv stats --jobs N`: the last digits of the mean and deviation can change with N. The docs don't promise otherwise.
 - A constant can hit limits a running program doesn't have (64 MiB, no fibers, no CPU feature checks). That is by design.

@@ -43,6 +43,8 @@ while time.time() < end:
         if x[:2] != y[:2]: a, b, i = x, y, l; break
     # bjq has no @urid (#427); jq 1.8 dropped leaf_paths; jq reads any array as a date
     if '@urid' in q or re.search(rb'an array is not a number of seconds|requires (parsed|array of)', a[2]) or b'leaf_paths/0 is not defined' in b[2]: known += 1; continue
+    # paths(f) doesn't try f on the whole document; path(abs), path(ltrimstr(..)) and similar are refused
+    if a[0] == 0 and b[0] == 5 and re.search(r'\bpaths\(', q) or b[0] == 0 and b'Invalid path expression' in a[2]: known += 1; continue
     D.append((q, i, a, b))
 print('jq seed', seed, 'filters', n, 'equal', eq, 'different', len(D), 'known', known)
 D.sort(key=lambda d: (not (d[2][0] == 'TIMEOUT' or (isinstance(d[2][0], int) and (d[2][0] < 0 or d[2][0] > 5))), len(d[0]) + len(d[1]) // 3))

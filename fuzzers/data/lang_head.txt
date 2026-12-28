@@ -13,7 +13,7 @@ pub fn checked(n: u64) -> u64 fails { TooBig } { if n > 100 { fail TooBig { n } 
 pub fn named(s: str) -> str fails { Bad } { if s == "bad" { fail Bad { why: "bad!" } } else { "ok $s" } }
 pub fn both(n: u64, s: str) -> str fails { TooBig, Bad } { let a = checked(n)?; let b = named(s)?; "$a $b" }
 pub fn twice<T>(x: T, f: T -> T from { f }) -> T { f(f(x)) }
-pub fn each<T, E>(xs: [T], f: T -> () fails E) fails E { for x in xs { f(x)? } }
+pub fn each<T>(xs: [T], f: T -> () fails E) fails E { for x in xs { f(x)? } }
 pub fn insert(move t: Tree, v: u64) -> Tree { match move t { .Leaf => .Node { l: Box.new(Tree.Leaf), v, r: Box.new(Tree.Leaf) }, .Node { l, v: w, r } => if v < w { .Node { l: Box.new(insert(l.take(), v)), v: w, r } } else { .Node { l, v: w, r: Box.new(insert(r.take(), v)) } } } }
 pub fn sum(t: Tree) -> u64 { match t { .Leaf => 0, .Node { l, v, r } => sum(l.view()) + v + sum(r.view()) } }
 pub trait Area { fn area(s: Self) -> u64; fn name(s: Self) -> str { "shape" } }

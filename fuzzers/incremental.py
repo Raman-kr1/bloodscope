@@ -137,7 +137,7 @@ def main():
     if '--one' in sys.argv: h = json.load(open(sys.argv[-1])); r = replay(h); print('DIFFERENT' if r else 'same'); r and print(r[0], '\n======\n', r[1]); return
     shutil.rmtree(P, ignore_errors=True); os.makedirs(P); stale = '--selftest' in sys.argv
     did = collections.Counter()
-    while time.time() < end:
+    while time.time() < end and not (stale and bad):   # the self-test ends when it has noticed the fault
         shutil.rmtree(WARM, ignore_errors=True); shutil.rmtree(PROJ, ignore_errors=True); st = default(); hist = []
         for _ in range(25):
             if time.time() > end: break

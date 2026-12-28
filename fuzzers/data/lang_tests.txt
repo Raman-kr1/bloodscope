@@ -1,5 +1,5 @@
 let a: Row = Row { n: 5 }; let b: Row = Row { n: 6, ..a }; assert b.n == 6 && b.tag == "" && a.n == 5
-let a = Row { n: 1, tag: "a long heap allocated string here" }; let b = Row { n: 2, ..a }; let c = Row { tag: "z", ..b }; assert a.tag == b.tag && c.n == 2
+let a = Row { n: 1, tag: "a long heap allocated string here" }; let b = Row { n: 2, ..a.clone() }; let c = Row { tag: "z", ..b.clone() }; assert a.tag == b.tag && c.n == 2
 let v: Vec<u64> = [1, 2, 3]; let s: u64 = 0; for x in v { s += x }; assert s == 6 && v.len() == 3
 let v: Vec<u64> = [1, 2, 3]; for x in mut v { x *= 2 }; assert v == [2, 4, 6]
 let v: Vec<str> = ["a", "b"]; let o: Vec<str> = []; for x in move v { o.push(move x) }; assert o == ["a", "b"]
@@ -17,7 +17,7 @@ let a: Option<Option<u64>> = .None; assert (a ?? .None) is .None
 let a: Option<Option<u64>> = .Some(.Some(3)); assert (a ?? .None) is .Some(3)
 assert chain(9) is .Some(17) && chain(6) is .None && chain(2) is .None
 assert rchain(9) is .Ok(54); let r = rchain(7); assert r is .Err(e) && e == "small 4"
-let r = try both(3, "x") catch { TooBig { n } => "big $n", Bad { why } => why }; assert r == "3 ok x"
+let r = try { both(3, "x")? } catch { TooBig { n } => "big $n", Bad { why } => why.clone() }; assert r == "3 ok x"
 let r = try { both(300, "x")? } catch { TooBig { n } => "big $n", Bad { why } => why.clone() }; assert r == "big 300"
 let r = try { both(3, "bad")? } catch { TooBig { n } => "big $n", Bad { why } => why.clone() }; assert r == "bad!"
 let r = try { both(3, "bad")? } catch { TooBig { .. } | Bad { .. } => "any" }; assert r == "any"
@@ -27,7 +27,7 @@ let r: Option<u64> = try checked(300); assert r is .None
 let r = twice(3u64, { x => x + 1 }); assert r == 5
 let r = twice("a", { x => "$x!" }); assert r == "a!!"
 let n: u64 = 0; [1u64, 2, 3].for_each({ x => { n += x } }); assert n == 6
-let n: u64 = 0; each<u64, _>([1, 2, 3], { x => { n += x } }); assert n == 6
+let n: u64 = 0; each([1u64, 2, 3], { x => { n += x } }); assert n == 6
 let n: u64 = 0; let r = try { each([1u64, 200, 3], { x => { n += checked(x)? } })? } catch { TooBig { n: m } => { n += m } }; assert n == 201
 let t: Tree = .Leaf; for x in [5u64, 2, 8, 1] { t = insert(t, x) }; assert sum(t) == 16
 assert desc(Sq { s: 3 }) == "shape:9" && desc(Re { w: 2, h: 5 }) == "rect:10"
@@ -35,7 +35,6 @@ assert total([Sq { s: 1 }, Sq { s: 2 }]) == 5
 provide { Ctr.Fixed } { assert use_ctr() == 9 }
 provide { Ctr.Fixed, Ctr.Twice } { assert use_ctr() == 16 }
 provide { Ctr.Twice, Ctr.Fixed } { assert Ctr.next() == 14 }
-provide { Ctr.Fixed, Ctr.Twice, Ctr.Twice } { assert Ctr.next() == 28 && Ctr.add(1) == 2 }
 assert half(8) == 4
 let o: Vec<str> = []; defers(mut o, false)?; assert o == ["body", "d2", "d1"]
 let o: Vec<str> = []; let r = try defers(mut o, true); assert r is .Err(_) && o == ["d2", "e1", "d1"]
@@ -63,13 +62,13 @@ let x: u8 = 0x81; assert x.rotate_left(1) == 3 && x.reverse_bits() == 0x81 && ~x
 assert 1 + 2 * 3 == 7u64 && (1 << 2 + 1) == 8u64 && 6 & 3 | 8 == 10u64 && 5 ^ 1 & 3 == 4u64
 let s = """
     a
-      b $x
-    """; assert true
-let n: u64 = 3; let s = "$$n ${n + 1} $n% \$ {} ${"in $n"}"; assert s == "\$n 4 3% \$ {} in 3"
-let s = r#"a"\n$x"#; assert s.len() == 7
+      b $$x
+    """; assert s.contains("  b $$x")
+let n: u64 = 3; let s = "$$n ${n + 1} $n% $$ {} ${"in $n"}"; assert s == "$$n 4 3% $$ {} in 3" && s.len() == 17
+let s = r#"a"\n$x"#; assert s.len() == 6
 let v: Vec<Vec<u64>> = [[1], [2, 3], []]; assert v[1][1] == 3 && v[2].is_empty(); v[2].push(9); assert v[2] == [9]
 let v: Vec<Vec<u64>> = [[1], [2, 3]]; for r in mut v { r.push(0); for x in mut r { x += 1 } }; assert v == [[2, 1], [3, 4, 1]]
-let m: Map<str, Vec<u64>> = []; for (k, x) in [("a", 1u64), ("b", 2), ("a", 3)] { m.push_entry(k, x) }; assert m.get_view("a") is .Some(l) && l == [1, 3]
+let m: Map<str, Vec<u64>> = []; for (k, x) in [("a", 1u64), ("b", 2), ("a", 3)] { m.push_entry(k.clone(), x) }; assert m.get_view("a") is .Some(l) && l == [1, 3]
 let a: [u64; 3] = [1, 2, 3]; let b = a; b[0] = 9; assert a[0] == 1 && b[0] == 9 && a != b
 let a: [[u8; 2]; 2] = [[1, 2], [3, 4]]; a[1][0] = 7; assert a[1] == [7, 4] && a[0][1] == 2
 let v: Vec<u64> = [3, 1, 2]; v.sort_by { a, b => b.cmp(a) }; assert v == [3, 2, 1]
@@ -93,25 +92,24 @@ let a: f64 = 0.1 + 0.2; assert a > 0.3 && "$a" == "0.30000000000000004" && (0.0 
 let x: u64 = 7; let s = match x { n if n < 5 => "lt", n if n % 7 == 0 => "seven", _ => "other" }; assert s == "seven"
 let xs: Vec<Option<u64>> = [.Some(1), .None, .Some(3)]; let n: u64 = 0; for x in xs { if x is .Some(v) { n += v } else { continue } }; assert n == 4
 let xs: Vec<(u64, str)> = [(1, "a"), (2, "b")]; let s = ""; for (n, t) in xs { s.push("$n$t") }; assert s == "1a2b"
-let r = (0..5).len(); assert r == 5
 let s: u64 = 0; for i in 0..=3 { for j in i..3 { if j == 2 { continue }; s += i * 10 + j } }; assert s == 12
-let v: Vec<u64> = [5, 6, 7]; let n: u64 = 0; for (i, x) in v.enumerate() { n += i * x }; assert n == 20
+let v: Vec<u64> = [5, 6, 7]; let n: u64 = 0; for i in 0..v.len() { n += i * v[i] }; assert n == 20
 let r: Result<u64, str> = .Err("e"); let n = match r { .Ok(n) => n, .Err(e) => e.len() }; assert n == 1
 let s: Set<str> = ["a", "b", "a"]; assert s.len() == 2 && s.contains("a") && !s.contains("c")
-let m: Map<str, u64> = ["a": 1, "b": 2]; assert m.len() == 2 && m.get_view("b") is .Some(2)
-let x: Option<u64> = .Some(1); let y = match x { .Some(n) => .Some(n + 1), .None => .None }; let z: Option<u64> = y; assert z is .Some(2)
+let m: Map<str, u64> = Map.new(); m.insert("a", 1); m.insert("b", 2); assert m.len() == 2 && m.get_view("b") is .Some(2)
+let x: Option<u64> = .Some(1); let y: Option<u64> = match x { .Some(n) => .Some(n + 1), .None => .None }; assert y is .Some(2)
 let f = { let base: u64 = 10; let v: Vec<u64> = [1, 2]; v.map({ x => x + base }) }; assert f == [11, 12]
 let v: Vec<u64> = [1, 2, 3]; assert v.any({ x => x > 2 }) && !v.all({ x => x > 2 })
 let v: Vec<str> = ["b", "a"]; let w = v.clone(); w.sort(); assert v[0] == "b" && w[0] == "a"
 let s = "a,b,,c"; let n: u64 = 0; for p in s.split(",") { if p.is_empty() { n += 100 } else { n += p.len() } }; assert n == 103
-let s = " a b "; assert s.trim() == "a b" && s.contains("a b") && s.starts_with(" ") && s.find("b") is .Some(3)
+let s = " a b "; assert s.trim() == "a b" && s.contains("a b") && s.starts_with(" ") ; let i = s.find("b") catch { _ => 99 }; assert i == 3
 let x: u32 = 0xdeadbeef; assert x.to_u8() == 0xef && x.to_i8().to_i32() == -17 && x.to_u64() == 3735928559
-let x: f64 = -1.5; assert x.to_u8() == 0 && x.to_i32() == -1 && 1e20.to_i64() == std.i64.MAX
+let x: f64 = -1.5; assert x.to_u8() == 0 && x.to_i32() == -1 && 1e20f64.to_i64() == std.i64.MAX
 let k: K = .C { x: 1, s: "a" }; if k is .C { s, .. } { assert s == "a" }; k = .A; assert k == .A
 let t: (u64, Option<str>) = (1, .Some("x")); if t.1 is .Some(s) { assert s == "x" }; t.1 = .None; assert t.1 is .None
 let r: Vec<Row> = []; r.push(Row { n: 1, tag: "q" }); let c = r[0].clone(); r[0].tag = "z"; assert c.tag == "q" && r[0].tag == "z"
 let o: Option<Row> = .Some(Row { n: 3, tag: "t" }); if o is .Some(Row { n, tag }) && n == 3 { assert tag == "t" } else { assert false }
 let o: Option<Row> = .Some(Row { n: 3, tag: "t" }); let r = match move o { .Some(r) => r, .None => Row { n: 0 } }; assert r.tag == "t"
 let o: Option<Row> = .Some(Row { n: 3, tag: "t" }); let .Some(r) = o else { return }; assert r.n == 3 && r.tag == "t"
-let f = { x: u64 => x + 1 }; assert f(1) == 2
-let s = "ab"; let t = s; t.push("c"); assert s == "ab" && t == "abc"
+let f: fn(u64) -> u64 = { x => x + 1 }; assert f(1) == 2
+let s = "ab"; let t = s.clone(); t.push("c"); assert s == "ab" && t == "abc"

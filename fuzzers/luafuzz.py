@@ -106,7 +106,7 @@ class G:
             f=s.new(); a=s.new(); s.v.append(a); x=s.b(d-1); s.v.remove(a); s.v and None
             y=['local function %s(%s, ...)'%(f,a)]+I(x)+['  return %s'%R.choice(['...',a,s.e(1),a+', ...'])+'','end','P(pcall(%s, %s))'%(f,', '.join(s.e(1) for _ in range(R.randint(0,3))))]; return y
         return ['C[#C+1] = function(x) %s return %s end'%(R.choice(s.v)+'=x' if s.v and R.random()<.5 else '',R.choice(s.v) if s.v else '1'),'P(C[#C](%s), C[1](nil))'%s.e(0)]
-PRG=PRE+'''local C={} local function N(x) return type(x)=="number" and x==x and x<1e9 and x>-1e9 and x or 1 end local function U(x) local t=type(x) return (t=="string" and #x<50 or t=="number") and tostring(x) or t end local function T(...) return {...} end
+PRG=PRE+'''local C={} local function N(x) return type(x)=="number" and x==x and x<1e9 and x>-1e9 and x or 1 end local function U(x) local t=type(x) if t=="number" and x~=x then return "nan" end return (t=="string" and #x<50 or t=="number") and tostring(x) or t end local function T(...) return {...} end
 local function f1(...) return ... end local function f2(a,b) return b,a,a end local function f3(a) if a then return f1(a,f2(a)) end end
 local mt={} local function M(v) return setmetatable({v=v,k=v},mt) end local function u(x) if type(x)=="table" then return rawget(x,"v") end return x end
 mt.__add=function(a,b) return "add",u(a),u(b) end mt.__sub=function(a,b) return M(u(a)) end mt.__mul=function(a,b) return u(b) end mt.__concat=function(a,b) return V(u(a)).."~"..V(u(b)) end
