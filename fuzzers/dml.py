@@ -99,6 +99,12 @@ def both(q):
     return a,b,ic
 def verdict(q):
     a,b,ic=both(q)
+    if a[0]=='HANG' and b[0]!='HANG':
+        # Triggers that fill each other's tables can make thousands of rows. When SQLite itself needs a while, bsqlite is only slower.
+        for x in('','-journal','-wal','-shm'):
+            if os.path.exists(D+'/s.db'+x): os.remove(D+'/s.db'+x)
+        t=time.time(); run(SQ,D+'/s.db',text(q))
+        if time.time()-t>.5: return None
     if 'HANG' in(a[0],b[0]): return ('hang',a[0],b[0]) if a[0]!=b[0] else None
     if 'rror near line' in b[2]: return None
     if ic[1].strip()!='ok': return ('CORRUPT FILE',ic[1][:300]+ic[2][:200],'ok')

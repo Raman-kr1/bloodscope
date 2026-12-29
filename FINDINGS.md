@@ -39,6 +39,8 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-29. O
 - URLs with `xn--` names: Blood's difference from Node is documented.
 - `x % 0` with a written zero is refused even in a part that never runs. That is on purpose, and the message says so.
 - `UPDATE OR IGNORE` where two rows want the same unique value: the row visited first keeps it, and SQL leaves the order open. `sql-write` now skips what SQLite itself answers differently with `PRAGMA reverse_unordered_selects`.
+- SQL triggers that fill each other's tables can make thousands of rows. `bsqlite` gets the same result as SQLite and is about 5 times slower (15 instead of 3 seconds). `sql-write` now calls it a hang only when SQLite itself is quick.
+- With a syntax error in one file, a warm cache says "(downstream binding skipped)" and a clean one "(11 unbound_name references hidden; may be downstream)". The error, its place and the exit code are the same. Real, but only this hint differs, so it is not reported and `incremental` ignores it.
 - Most `bgrep` differences are ripgrep oddities (`-g '#x'` is a comment there). Not followed up: `-g 'a '` and `--passthru -m 1`.
 - Regex: captures in repeated groups, and empty repeats.
 - `Decimal.sum` can differ from adding one by one in the last digit: when all numbers have the same scale it adds exactly and rounds once.

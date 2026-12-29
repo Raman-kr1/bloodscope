@@ -76,6 +76,7 @@ def put(st):
         if m == 'old_mtime': os.utime(p, ns=(old, old))   # what `cp -p`, tar and rsync -t do
 def norm(o):
     o = re.sub(r'\x1b\[[0-9;]*m', '', o); o = re.sub(r'\b(cached|executed)=\d+ ?', '', o); o = re.sub(r'#[0-9a-f]{8,}', '#H', o); o = re.sub(r'\d+(\.\d+)? ?(ms|s)\b', 'T', o)
+    o = re.sub(r'(root cause: \d+ files? failed to parse) \([^)]*\)', r'\1', o)   # a warm cache doesn't count the hidden references; only this hint differs
     return '\n'.join(l.rstrip() for l in o.strip().split('\n'))
 def blood(cache, cmd):
     env = dict(os.environ, BLOOD_CACHE_DIR=cache, BLOOD_JOBS='2', NO_COLOR='1')
