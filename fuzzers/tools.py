@@ -75,8 +75,6 @@ def main():
         for a, (o, rc, err), (O, RC, ERR) in zip(cmds, x, y):
             tot += 1
             if (o, rc == 0) == (O, RC == 0) and rc != 'timeout': continue
-            # bfd drops ./ below a top folder whose name starts with a dash
-            if KIND == 'fd' and '--known' not in sys.argv and sorted(x.replace('./-', '-') for x in o.split('\n')) == sorted(x.replace('./-', '-') for x in O.split('\n')) and (rc == 0) == (RC == 0): known += 1; continue
             if KIND == 'sd' and (not utf8(O) or '-f' in a and a[a.index('-f') + 1] in 'sw' or 'unknown capture group' in err): known += 1; continue   # sd lets an empty match split a character, -f s or -f w turns its multi-line mode off, and it ignores a missing group
             bad += 1
             if bad <= 40: print(f'--- case {i} args {a} env {env}\n files {({f: c if "ignore" in f else len(c) for f, c in fs.items()})}\n stdin {inp}\n blood {rc} {o!r} {err!r}\n ref   {RC} {O!r} {ERR!r}')

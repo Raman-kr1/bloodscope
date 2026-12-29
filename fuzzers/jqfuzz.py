@@ -45,8 +45,8 @@ while time.time() < end:
     if '@urid' in q or re.search(rb'an array is not a number of seconds|requires (parsed|array of)', a[2]) or b'leaf_paths/0 is not defined' in b[2]: known += 1; continue
     # short date arrays (#2538) inside try .. catch, where the message above is hidden
     if 'catch' in q and re.search(r'strf|mktime|todate', q): known += 1; continue
-    # paths(f) doesn't try f on the whole document (#10936: remove this when it is fixed); path(abs), path(ltrimstr(..)) and similar are refused
-    if re.search(r'\bpaths\(', q) or b[0] == 0 and b'Invalid path expression' in a[2] or b'Cannot update string slices' in b[2]: known += 1; continue
+    # path(abs), path(ltrimstr(..)) and similar are refused
+    if b'Invalid path expression' in a[2] and b'Invalid path expression' not in b[2] or b'Cannot update string slices' in b[2]: known += 1; continue
     D.append((q, i, a, b))
 print('jq seed', seed, 'filters', n, 'equal', eq, 'different', len(D), 'known', known)
 D.sort(key=lambda d: (not (d[2][0] == 'TIMEOUT' or (isinstance(d[2][0], int) and (d[2][0] < 0 or d[2][0] > 5))), len(d[0]) + len(d[1]) // 3))

@@ -1,6 +1,6 @@
 # Findings
 
-Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. On that day every test was also run on `dev` at `d5b4ebb6b` (0.0.26, built with `--dev`).
+Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-29. On 2026-12-28 every test was also run on `dev` at `d5b4ebb6b` (0.0.26, built with `--dev`).
 
 ## Reported
 
@@ -10,8 +10,8 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-28. O
 | [#7931](https://github.com/anomalyco/blood/issues/7931) | `lint --fix` removes `.clone()` from a `mut` argument and changes the result | Closed, checked on `d5b4ebb6b`: fixed |
 | [#7981](https://github.com/anomalyco/blood/issues/7981) | `lint --fix` unwraps `provide { std.mem.Arena } { x }` in a call argument and changes the result | Open |
 | [#8005](https://github.com/anomalyco/blood/issues/8005) | A `match` on an owned tuple or struct is refused or accepted depending on the order of two arms that can't overlap. Possibly related to #1428 | Open |
-| [#10877](https://github.com/anomalyco/blood/issues/10877) | `bfd` lists entries inside a top folder named like `-rf` without `./` (`-rf/a`; fd 10.5.2 prints `./-rf/a`). Found by `fuzzers/tools.py`, which counts it as `known` | Open |
-| [#10936](https://github.com/anomalyco/blood/issues/10936) | `bjq`: `paths(f)` doesn't run `f` on the whole document, so `["aB"]` with `paths(test("a"))` prints `[0]` where jq 1.8.2 stops with an error. First bug found by CI ([bloodscope #4](https://github.com/Raman-kr1/bloodscope/issues/4)) | Open |
+| [#10877](https://github.com/anomalyco/blood/issues/10877) | `bfd` lists entries inside a top folder named like `-rf` without `./` (`-rf/a`; fd 10.5.2 prints `./-rf/a`). Found by `fuzzers/tools.py` | Closed, checked on `1422483c9`: fixed |
+| [#10936](https://github.com/anomalyco/blood/issues/10936) | `bjq`: `paths(f)` doesn't run `f` on the whole document, so `["aB"]` with `paths(test("a"))` prints `[0]` where jq 1.8.2 stops with an error. First bug found by CI ([bloodscope #4](https://github.com/Raman-kr1/bloodscope/issues/4)) | Closed, checked on `1422483c9`: fixed |
 | [#10995](https://github.com/anomalyco/blood/issues/10995) | `bsqlite`: double-quoted text in a generated column or partial index makes the whole database unreadable (`not found`). Found by reading real databases, checked on `3af1cf1f1` | Open |
 | [#10996](https://github.com/anomalyco/blood/issues/10996) | `bsqlite`: `PRAGMA integrity_check` reports "wrong # of entries in index" on healthy databases in the older schema formats when an index entry holds 0 or 1. Found by reading real databases, checked on `3af1cf1f1` | Open |
 
