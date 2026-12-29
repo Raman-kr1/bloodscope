@@ -14,11 +14,13 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-29. O
 | [#10936](https://github.com/anomalyco/blood/issues/10936) | `bjq`: `paths(f)` doesn't run `f` on the whole document, so `["aB"]` with `paths(test("a"))` prints `[0]` where jq 1.8.2 stops with an error. First bug found by CI ([bloodscope #4](https://github.com/Raman-kr1/bloodscope/issues/4)) | Closed, checked on `1422483c9`: fixed |
 | [#10995](https://github.com/anomalyco/blood/issues/10995) | `bsqlite`: double-quoted text in a generated column or partial index makes the whole database unreadable (`not found`). Found by reading real databases, checked on `3af1cf1f1` | Open |
 | [#10996](https://github.com/anomalyco/blood/issues/10996) | `bsqlite`: `PRAGMA integrity_check` reports "wrong # of entries in index" on healthy databases in the older schema formats when an index entry holds 0 or 1. Found by reading real databases, checked on `3af1cf1f1` | Open |
+| [#11377](https://github.com/anomalyco/blood/issues/11377) | `image.decode` refuses healthy PNG files over 32 MB as `Malformed` when their data is in 8 KB parts (the libpng default), because it accepts at most 4,096 parts. `image.gif_next` stops after 2,046 pictures for the same reason. Found while building [stillopens](https://github.com/Raman-kr1/stillopens), checked on `1422483c9` | Open |
 
 ## Real, but already reported by others
 
 | What I hit | Issue |
 |---|---|
+| `let table = tables[i]` copies the whole struct when it holds only plain data (8 KB: over 100 times slower). Same cause as the loop in #4513, so added there as a [comment](https://github.com/anomalyco/blood/issues/4513#issuecomment-8175262937) | #4513, #649 |
 | Nested `match` refused with `live_view` | #1112 |
 | Or-pattern with literals: "unsupported ownership" | #1428 |
 | Regex: multiline `^` after the final newline | #2204 |
