@@ -103,6 +103,11 @@ def verdict(q):
     if 'rror near line' in b[2]: return None
     if ic[1].strip()!='ok': return ('CORRUPT FILE',ic[1][:300]+ic[2][:200],'ok')
     if a[1]!=b[1]:
+        # Which row an UPDATE OR IGNORE visits first decides who keeps a unique value, and SQL leaves that open. So skip
+        # what SQLite itself answers differently when it goes backwards.
+        for x in('','-journal','-wal','-shm'):
+            if os.path.exists(D+'/s.db'+x): os.remove(D+'/s.db'+x)
+        if run(SQ,D+'/s.db','PRAGMA reverse_unordered_selects=ON; '+text(q))[1]!=b[1]: return None
         A,B=a[1].split('\n'),b[1].split('\n')
         for i,(x,y) in enumerate(zip(A,B)):
             if x!=y: 
@@ -116,6 +121,18 @@ def shrink(q,kind,until):
         z=q[:i]+q[i+1:]; v=verdict(z)
         if v and v[0]==kind and same(v)==KEY: q=z
         i-=1
+    for i in range(len(q)):   # fewer rows in each INSERT too
+        m=re.fullmatch(r'(INSERT .*? VALUES )(\(.*\))',q[i],re.S)
+        if not m: continue
+        rows=m[2][1:-1].split('),('); step=len(rows)//2   # a text with these three characters only makes a try fail
+        while step and time.time()<until:
+            at=0
+            while at<len(rows) and time.time()<until:
+                less=rows[:at]+rows[at+step:]; z=q[:i]+[m[1]+'('+'),('.join(less)+')']+q[i+1:]
+                v=verdict(z) if less else None
+                if v and v[0]==kind and same(v)==KEY: q,rows=z,less
+                else: at+=step
+            step//=2
     return q
 def same(v):
     if v[0].startswith('output'): e=(v[4][0]+' '); return 'unsupported' if 'nsupported' in e or 'not implemented' in e else 'out'
@@ -131,5 +148,5 @@ if __name__=='__main__':
         if KEY=='unsupported': uns[re.sub(r'\d+','',v[3])[:60]]+=1; continue
         if shown[KEY]<(3 if KEY=='unsupported' else 9):
             shown[KEY]+=1; q=shrink(q,v[0],min(end+15,time.time()+14)); v=verdict(q) or v
-            print('== %s | bsqlite %r | sqlite %r\n   err %s'%(v[0],v[1],v[2],v[4] if len(v)>4 else '')); print('   '+';\n   '.join(x[:230] for x in q)); sys.stdout.flush()
+            print('== %s | bsqlite %r | sqlite %r\n   err %s'%(v[0],v[1],v[2],v[4] if len(v)>4 else '')); print('   '+';\n   '.join(x[:3000] for x in q)); sys.stdout.flush()
     print('seed',seed,'scripts',n,dict(k),uns.most_common(6))

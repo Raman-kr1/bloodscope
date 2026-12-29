@@ -28,7 +28,7 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-29. O
 | `bjq` has no `@urid` | #427 |
 | `f(v, g(mut v))`: `f` sees the changed `v` | #917 |
 | A constant that breaks a type's `where` rule passes `blood check`, then stops at run time | #2647 |
-| `-3i64.abs()` is 3 but `-x.abs()` is -3 (this is every `const-math` difference with a minus before a literal) | #1740 |
+| `-3i64.abs()` is 3 but `-x.abs()` is -3 (`const-math` writes brackets, so it no longer reports this) | #1740 |
 | A layer's `let` step refuses `k + 1` or a direct service call, and the message points at an error that isn't shown | #8309, #9067, #3171 |
 | `saturating_sub` is missing on `u8`, `u16`, `i8`, `i16` | #7790 |
 | One rewrite that doesn't compile makes `lint --fix` write nothing at all | #6727 (another rule) |
@@ -37,6 +37,8 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-29. O
 
 - SQL `UNION ALL` with mixed column types: SQLite leaves the result undefined.
 - URLs with `xn--` names: Blood's difference from Node is documented.
+- `x % 0` with a written zero is refused even in a part that never runs. That is on purpose, and the message says so.
+- `UPDATE OR IGNORE` where two rows want the same unique value: the row visited first keeps it, and SQL leaves the order open. `sql-write` now skips what SQLite itself answers differently with `PRAGMA reverse_unordered_selects`.
 - Most `bgrep` differences are ripgrep oddities (`-g '#x'` is a comment there). Not followed up: `-g 'a '` and `--passthru -m 1`.
 - Regex: captures in repeated groups, and empty repeats.
 - `Decimal.sum` can differ from adding one by one in the last digit: when all numbers have the same scale it adds exactly and rounds once.

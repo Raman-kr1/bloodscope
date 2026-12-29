@@ -41,7 +41,7 @@ class G:
             if k < .74: return f'{e()}.{C(F2)}({e()})'
             if k < .79: return f'{e()}.fma({e()}, {e()})'
             if k < .81: return f'{e()}.lerp({e()}, {e()})'
-            if k < .84: return f'(-{e()})'
+            if k < .84: return f'(-({e()}))'   # -5i8.abs() is (-5i8).abs(), but -x.abs() is -(x.abs()): #1740
             if k < .90: return f'{e(o)}.to_{t}()'
             if k < .92: return f'{e()}.to_f16().to_{t}()'
             if k < .94: return f'{e()}.sin_cos().{C("01")}'
@@ -173,8 +173,9 @@ def one(i):
         for m in [['--engine', 'vm'], ['--dev'], ['--release']]:
             rc, o, er = go(d, 'test', '--all-reaching', *m); o += er
             for w, k in re.findall(r'test "(lit|run)(\d+)"', T):
-                g_ = re.search(r'^cf\.%s%s .*\n((?:  .*\n?)*)' % (w, k), o, re.M); c = re.search(r'fail cases=\d+: (.*)', g_[1]) if g_ else None; c = c[1] if c else 'refused' if re.search(r'^refused cf\.%s%s\b' % (w, k), o, re.M) else 'no error'
+                g_ = re.search(r'^cf\.%s%s .*\n((?:  .*\n?)*)' % (w, k), o, re.M); c = re.search(r'(?:fail|gap) cases=\d+.*?: (.*)', g_[1]) if g_ else None; c = c[1] if c else 'refused' if re.search(r'^refused cf\.%s%s\b' % (w, k), o, re.M) else 'no error'
                 why['trap checks'] += 1; why['  of those, refused by the compiler'] += int(k) in static
+                if c == 'no error' and int(k) in static and re.search(r'[/%] 0[iu]\d+\b', lit(*trap[int(k)][1][1:])): why['a written / 0 in a part that does not run'] += 1; continue   # refused on purpose
                 if trap[int(k)][0].replace('requires_violation', 'blame: caller') not in c and trap[int(k)][0] not in c: out.append((f'{m[-1]} {"compiler refuses it for" if int(k) in static else "const stops with"} {trap[int(k)][0]}, {"same literals" if w == "lit" else "run time"}: {c}', lit(*trap[int(k)][1][1:]), ''))
         return s, n0, out, why
     return s, len(E), out, why
