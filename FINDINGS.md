@@ -99,6 +99,7 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-31. O
 | `bcsv` vs Python, and with and without an index or `--jobs` (`fuzzers/csvtool.py`) | 320 files |
 | WebAssembly (WASI) vs the same references: std, decimal, bitmap, rational, gzip, Lua | about 1.2 million comparisons |
 | Reaching a host service from `caps: [.Stdio]` | 7 hand-written attempts, all refused |
+| What a downloaded package may reach: `caps`, `Dep` and `Grant` for a package and the package behind it, vs a Python model of the documented rules (`fuzzers/caps.py`) | 18 random projects on `dev` at `1383dc323`: 1,810 functions refused and 504 accepted, all as documented |
 | `provide` order, wrappers, nesting and cleanup vs a Python model (`fuzzers/provide.py`) | 92 programs, 89 match. The 3 others are not settled: the one looked at differs only in the setup order of unrelated layers |
 | Linux x86-64, on GitHub: every test, on `dev` at `209e13409` | 1 run, seed 1, no new bug. `sed`, `sort` and `diff` have 0 differences from the GNU tools |
 
@@ -106,7 +107,7 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-31. O
 
 - Cached builds of larger programs
 - `where` rules on signed and float types
-- `caps` and `Grant` between packages
+- Permissions of code that a package's own `@derive` writes into the project, and of `ffi`
 - WebAssembly for the packages in `pkgdiff` (it uses files, so it doesn't link for WASI)
 
 ## Earlier stale-build bugs in Blood, all fixed

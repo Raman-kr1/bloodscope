@@ -15,7 +15,7 @@ def plan(logs, sha, seed, link):
     for d in sorted(glob.glob(logs + '/logs-*')):
         g = os.path.basename(d)[5:]
         if os.path.exists(d + '/HELD_BACK.txt'):   # say nothing more in public
-            out.append((f'[{g}] A program crashed', f'A program crashed while the `{g}` tests ran with seed {seed}. The logs were held back.' + foot)); continue
+            out.append((f'[{g}] Held back, look at it privately', f'A crash, or something else that must be reported privately, while the `{g}` tests ran with seed {seed}. The logs were held back.' + foot)); continue
         for l in open(d + '/results.tsv') if os.path.exists(d + '/results.tsv') else []:
             n, s, k, _ = l.rstrip('\n').split('\t')
             if k in ('0', 'broken') or n.endswith('-self') or int(k) <= KNOWN.get(n, (0,))[0]: continue
@@ -38,7 +38,7 @@ def check():
             for n, _ in rows: open(f'{d}/logs-{g}/{n}_7.log', 'w').write('ping @someone\n```\nend #1\n')
             if held: open(f'{d}/logs-{g}/HELD_BACK.txt', 'w').write('x')
         group('a', [('cron', 0), ('csv', 3), ('toml', 'broken'), ('const-self', 4), ('url', 9)]); assert len(plan(d, 'abc', '7', 'L')) == 1; group('a', [('csv', 3), ('url', 10)]); assert len(plan(d, 'abc', '7', 'L')) == 2; group('a', [('cron', 0), ('csv', 3), ('toml', 'broken'), ('const-self', 4), ('url', 9)]); group('b', [('sql', 2)], held=True)
-        p = plan(d, 'abc', '7', 'L'); assert [t for t, _ in p] == ['[csv] Blood differs from the expected result', '[b] A program crashed'], p
+        p = plan(d, 'abc', '7', 'L'); assert [t for t, _ in p] == ['[csv] Blood differs from the expected result', '[b] Held back, look at it privately'], p
         assert '````text\nping @someone\n```\nend #1\n````' in p[0][1] and 'sql' not in p[1][1] and '@someone' not in p[1][1]
         gh = lambda *a, body=None: calls.append((*a, body)) or json.dumps([{'number': 5, 'title': p[0][0]}]); os.environ['GITHUB_REPOSITORY_OWNER'] = 'me'; post(p); gh = old
         assert calls[1][:3] == ('issue', 'comment', '5') and calls[2][:2] == ('issue', 'create') and 'me' in calls[2] and calls[2][-1].startswith('@me\n') and len(calls) == 3, calls

@@ -42,6 +42,8 @@ TESTS = {
  'sql': ('bsqlite vs SQLite, queries', ['sqlfuzz3.py', '{s}', '35', b + 'bsqlite', 'expr', W + '/sqlite355']), 'sql-write': ('bsqlite vs SQLite, writes', ['dml.py', W, '{s}', '45']),
  'jq': ('bjq vs jq', ['jqfuzz.py', '{s}', '40', b + 'bjq', JQ]), 'awk': ('bawk vs awk (the BSD one)', ['awksort.py', 'awk', '{s}', '30', b + 'bawk2']), 'sort': ('bsort vs sort (it follows GNU, so Linux only)', ['awksort.py', 'sort', '{s}', '30', b + 'bsort']),
  'sed': ('bsed vs sed (it follows GNU, so Linux only)', ['sedfuzz.py', W, '{s}', '45']), 'diff': ('bdiff output rebuilds the file', ['diffuzz.py', W, '{s}', '45']), 'grep': ('bgrep vs ripgrep', ['rgf.py', W, '{s}', '35']), 'toml-edit': ('btoml edits keep the rest', ['tomledit.py', W, '{s}', '40']),
+ 'caps': ('a downloaded package reaches only what its permissions allow, vs a Python model', ['caps.py', W, '{s}', '16']),
+ 'caps-self': ('the test above notices a package with too much permission (must report differences)', ['caps.py', W, '{s}', '1', '--selftest']),
  'provide': ('provide order, wrappers and cleanup vs a Python model', ['provide.py', W, '{s}', '55']), 'bcsv': ('bcsv vs Python, and with --jobs or an index', ['csvtool.py', W, '{s}', '40']),
  'wc': ('bwc vs GNU wc, in Docker', ['tools.py', W, 'wc', '{s}', '1500']), 'sd': ('blood-sd vs sd, in Docker', ['tools.py', W, 'sd', '{s}', '4000']), 'fd': ('bfd vs fd, in Docker', ['tools.py', W, 'fd', '{s}', '1500']), 'hash': ('bhash vs sha256sum and b3sum, in Docker', ['tools.py', W, 'hash', '{s}', '300']),
 }

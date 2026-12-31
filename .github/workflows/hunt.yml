@@ -81,7 +81,7 @@ jobs:
           - {group: cache, tests: incremental incremental-self incremental-rough}
           - {group: libraries, tests: external}
           - {group: engines, tests: engines const-math const-std const-data const-self provide}
-          - {group: rules, tests: prove prove-self refine language}
+          - {group: rules, tests: prove prove-self refine language caps caps-self}
           - {group: lint, tests: lintfix lintfuzz lintmut-clone lintmut-arena lintmut-get}
           - {group: packages, programs: stddiff decdiff pkgdiff newdiff urldiff luadiff bmd, tests: std-json std-text std-float std-time std-path std-big decimal zones regex yaml toml cron semver csv bitmap rational gzip url lua markdown}
           - {group: tools, programs: bsqlitecli bjq bawk2 bsort bsed bdiff bgrep btoml bcsv bwc blood_sd bfd bhash, tests: sql sql-write jq awk sort sed diff grep toml-edit bcsv wc sd fd hash}
@@ -115,15 +115,15 @@ jobs:
           mkdir -p out
           python3 run.py ${{ matrix.tests }} -s "$SEED" > out/summary.txt 2>&1 || true
           for t in ${{ matrix.tests }}; do grep -qP "^$t\t" out/results.tsv || { echo "$t left no result"; exit 1; }; done
-      # Logs here are public, and a crash in safe code must be reported privately first: keep only the seed.
-      - name: Show the results, or hold them back after a crash
+      # Logs here are public. A crash in safe code, or a way around a package's permissions, must be reported privately first: keep only the seed.
+      - name: Show the results, or hold them back
         if: always()
         run: |
           mkdir -p out
-          if sudo dmesg | grep -qE 'segfault|general protection' || grep -rqE 'AddressSanitizer|double free|stack smashing|(free|malloc|realloc)\(\): |SIG(SEGV|BUS|ABRT|ILL)' out; then
+          if sudo dmesg | grep -qE 'segfault|general protection' || grep -rqE 'AddressSanitizer|double free|stack smashing|(free|malloc|realloc)\(\): |SIG(SEGV|BUS|ABRT|ILL)|BYPASS' out; then
             find out -mindepth 1 -maxdepth 1 ! -name results.tsv -exec rm -rf {} +
-            echo "A program crashed. Logs held back; repeat it on your own computer: ./run.py ${{ matrix.tests }} -s $SEED" | tee out/HELD_BACK.txt
-            echo "::warning::A program crashed in '${{ matrix.group }}' with seed $SEED. The logs were held back."
+            echo "A crash, or something else to report privately. Logs held back; repeat it on your own computer: ./run.py ${{ matrix.tests }} -s $SEED" | tee out/HELD_BACK.txt
+            echo "::warning::The logs of '${{ matrix.group }}' with seed $SEED were held back: a crash, or something else to report privately."
           else
             cat out/summary.txt
           fi
@@ -161,7 +161,7 @@ jobs:
             echo "Blood \`$SHA\`, seed $SEED"
             echo; echo '| Test | Seed | Differences | Seconds |'; echo '|---|---|---|---|'
             awk -F'\t' '{print "| " $4 " | " $5 " | " $6 " | " $7 " |"}' /tmp/new.tsv
-            find /tmp/logs -name HELD_BACK.txt -printf 'Held back after a crash: %h\n'
+            find /tmp/logs -name HELD_BACK.txt -printf 'Held back: %h\n'
           } >> "$GITHUB_STEP_SUMMARY"
       # a repeat with a chosen seed or an older commit is for a person who is already looking
       - name: Open an issue for each new difference

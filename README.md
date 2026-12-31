@@ -44,11 +44,11 @@ GitHub builds the newest Blood compiler and runs every test every 6 hours, unles
 - **Noisy tests:** `KNOWN` in `run.py` says how many explained differences to expect from a test. Only more than that opens an issue.
 - **Repeat a run:** `gh workflow run hunt.yml -f ref=<Blood commit> -f seed=<seed>`, or `./run.py NAME -s <seed>` on your own computer.
 - **No restarts:** a run takes well under an hour, far below GitHub's 6 hour limit, and the next one uses a new seed. If one test group stops, the others still save their logs.
-- **After a crash,** the logs of that group are held back and only the seed is shown, because a crash in safe code is reported privately first.
+- **After a crash, or when a package gets past its permissions,** the logs of that group are held back and only the seed is shown, because both are reported privately first.
 
 ## Reporting
 
 1. Make the example as small as possible, and run it on the newest `dev` too.
 2. Search open and closed issues for it.
-3. Memory corruption or a crash in safe code goes to a private security advisory, never a public issue.
+3. Memory corruption, a crash in safe code or a way around `caps` goes to a private security advisory, never a public issue.
 4. Describe the symptom, not a fix. Add the program to `cases/`.
