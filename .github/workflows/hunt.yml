@@ -105,9 +105,11 @@ jobs:
           sudo dmesg | grep -q segfault
           sudo dmesg -C
       - if: matrix.programs
+        id: setup
         name: Build the test programs and references
         run: python3 run.py setup ${{ matrix.programs }}
       - name: Test
+        if: success() || steps.setup.outcome == 'failure' # one program that no longer builds breaks its own tests, not the whole group
         timeout-minutes: 60
         run: |
           mkdir -p out

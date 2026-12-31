@@ -1,6 +1,6 @@
 # Findings
 
-Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-29. On 2026-12-28 every test was also run on `dev` at `d5b4ebb6b` (0.0.26, built with `--dev`).
+Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-31. On 2026-12-28 every test was also run on `dev` at `d5b4ebb6b` (0.0.26, built with `--dev`).
 
 ## Reported
 
@@ -43,18 +43,23 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-29. O
 - `UPDATE OR IGNORE` where two rows want the same unique value: the row visited first keeps it, and SQL leaves the order open. `sql-write` now skips what SQLite itself answers differently with `PRAGMA reverse_unordered_selects`.
 - SQL triggers that fill each other's tables can make thousands of rows. `bsqlite` gets the same result as SQLite and is about 5 times slower (15 instead of 3 seconds). `sql-write` now calls it a hang only when SQLite itself is quick.
 - With a syntax error in one file, a warm cache says "(downstream binding skipped)" and a clean one "(11 unbound_name references hidden; may be downstream)". The error, its place and the exit code are the same. Real, but only this hint differs, so it is not reported and `incremental` ignores it.
+- After a dependency is removed from `package.blood`, `blood run` says `undeclared_dep` with a warm cache and `unbound_name` with a clean one. The exit code and the place are the same, and both messages say what to add. Real, since `run` loads only the packages it needs, but only the wording differs, so it is not reported and `external` ignores it ([#16](https://github.com/Raman-kr1/bloodscope/issues/16)).
+- `match` on a refined type without all values looked accepted ([#17](https://github.com/Raman-kr1/bloodscope/issues/17)). It never was: the test wrote a rule Blood refuses (`self < 256` on a `u8`), gave up after 9 rounds and took the rest for accepted. It now says so instead.
+- `(..).copysign(x.sqrt())` with a negative `x`: "not a number" has a minus on x86 and none on ARM, and a constant follows ARM. IEEE 754 leaves that sign open. `const-math` now copies the sign of written values only.
+- YAML: npm's `yaml` makes an empty document out of a lone `...`, and drops the last lines of a block text when they hold only spaces. Blood follows the YAML standard in both.
+- TOML: `[[a.b]]`, then `[a]`, then `b.c = 1` is refused. Python's `tomli` accepts it, but the official tests list it as invalid (`extend-defined-aot.toml`).
 - Most `bgrep` differences are ripgrep oddities (`-g '#x'` is a comment there). Not followed up: `-g 'a '` and `--passthru -m 1`.
 - Regex: captures in repeated groups, and empty repeats.
 - `Decimal.sum` can differ from adding one by one in the last digit: when all numbers have the same scale it adds exactly and rounds once.
 - YAML `emit` writes an empty value as `null` or the reverse. They are the same value.
 
-- `blood-sd` differs from `sd` when an empty match falls inside a character (`sd` splits it), and with `-f s` or `-f w`, where `sd` turns multi-line off.
+- `blood-sd` differs from `sd` when an empty match falls inside a character (`sd` splits it, and with `-n` that uses up a replacement: [#18](https://github.com/Raman-kr1/bloodscope/issues/18)), and with `-f s` or `-f w`, where `sd` turns multi-line off.
 - Lua, "not a number" as text: Linux's C library writes `-nan`, macOS and Blood write `nan`.
 - A cron line for a date that never comes, like 30 February, is refused. npm's cron-parser accepts it and finds no time.
 - SQL: `1 IN (1, 2, 3, abs(-9223372036854775808))` is an overflow error in SQLite and 1 in `bsqlite`, which stops at the match. With only two values in the list, SQLite stops at the match too.
 - SQL: rows that sort as equal (1 and 1.0) can come out in another order.
 - SQL: `INSERT OR IGNORE .. SELECT` without `ORDER BY` can keep another row. SQLite reads the index first, `bsqlite` the table.
-- SQL: comparing a column of a `UNION ALL` view that mixes TEXT and INTEGER. SQLite's manual says which affinity applies is "indeterminate".
+- SQL: comparing a column of a `UNION ALL` view that mixes TEXT and INTEGER. SQLite's manual says which affinity applies is "indeterminate". The same goes for REAL and NUMERIC: with `+a IN (SELECT ..)` SQLite itself gives another answer when it works out the view first (`MATERIALIZED`). `sql-write` now skips what SQLite answers in two ways ([#15](https://github.com/Raman-kr1/bloodscope/issues/15)).
 - semver: npm treats 99999999999999999999999 and 99999999999999999999998 as equal. Blood tells them apart, which is right.
 - semver: `<=0, >=0.0.0-a` doesn't match `0.0.0-b`. That is Cargo's rule, which `pkg/semver` follows; npm says it matches.
 - `std.mem.trim_heap()` asks the operating system to free memory, so a const and a run-time call can differ.

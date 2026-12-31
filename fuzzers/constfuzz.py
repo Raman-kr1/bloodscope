@@ -38,7 +38,7 @@ class G:
             o = 'f32' if t == 'f64' else 'f64'
             if k < .36: return f'({e()} {C("+-*/")} {e()})'
             if k < .62: return f'{e()}.{C(F1)}()'
-            if k < .74: return f'{e()}.{C(F2)}({e()})'
+            if k < .74: o = C(F2); return f'{e()}.{o}({s.ex(t, 0, A) if o == "copysign" else e()})'   # sqrt(-1) is NaN with a minus on x86 and without one on ARM, so only copy the sign of a written value
             if k < .79: return f'{e()}.fma({e()}, {e()})'
             if k < .81: return f'{e()}.lerp({e()}, {e()})'
             if k < .84: return f'(-({e()}))'   # -5i8.abs() is (-5i8).abs(), but -x.abs() is -(x.abs()): #1740

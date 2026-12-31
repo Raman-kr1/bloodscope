@@ -25,7 +25,7 @@ def lp(n, c, e, z, step):   # loop (n = start) { if c(n) { e(n) } else if n < st
     return e(n)
 def law(r):   # (blood text, python text)
     t = r.choice(['u8', 'u8', 'u8', 'u16', 'u32', 'u64']); m = HI[t]; a, b = sorted(r.choice([0, 1, 2, 3, 5, 9, 10, 31, 63, 100, 127, 128, 200, 254, 255, m, m - 1, m // 2]) for _ in range(2)); k = r.choice([0, 1, 2, 3, 4, 5, 6, 9, 0, 1, 5, 6, 5, 6, r.randrange(11)])
-    s = [f'self <= {b}', f'self >= {a}', f'self < {max(b, 1)}', f'self > {min(a, m - 1)}', f'self != {a}', f'self >= {a} && self <= {b}', f'self > {a} && self < {min(b + 2, m)}' if a < b else 'self == ' + str(a), f'self < {a + 1} || self > {b - 1 if b else 0}', f'self % {r.choice([2, 3, 10])} == 0', f'!(self > {b})', f'self & {r.choice([1, 7, 240])} == 0'][k]
+    s = [f'self <= {b}', f'self >= {a}', f'self < {max(b, 1)}', f'self > {min(a, m - 1)}', f'self != {a}', f'self >= {a} && self <= {b}', f'self > {a} && self < {min(b + 2, m)}' if a < b else 'self == ' + str(a), (f'self < {a + 1}' if a < m else f'self <= {a}') + f' || self > {b - 1 if b else 0}', f'self % {r.choice([2, 3, 10])} == 0', f'!(self > {b})', f'self & {r.choice([1, 7, 240])} == 0'][k]
     return t, s, re.sub(r'!(?!=)', ' not ', s.replace('&&', 'and').replace('||', 'or')).replace('self', 'x')
 class G:
     def __init__(s, r, L): s.r = r; s.L = L
@@ -88,7 +88,7 @@ class G:
             if not top or len(top) > 14 or any(ok(x) for x in [41, 100, 128, 255, HI[t]] if x <= HI[t]) and r.random() < .8: return None
             pars['a'] = name; dom['a'] = R; o, p = [], []; body = 'match a { ' + ', '.join(f'{x} => {j}u8' for j, x in enumerate(top)) + ' }'; p.append(f' return {dict((x, j) for j, x in enumerate(top))}[a]')
         elif kind != 'idx' and r.random() < .8 and [v for v, u in V.items() if u == t and v[0] != 'i'] or kind == 'idx' and r.random() < .5 and [v for v, u in V.items() if u == 'u64' and v[0] != 'i']:   # near misses: a guard close to the rule, something in between, then the value
-            v = r.choice([v for v, u in V.items() if u == T and v[0] != 'i']); lo, hi = (0, n - 1) if kind == 'idx' else next(((min(z), max(z)) for z in [[x for x in {*s.near, *(x + 1 for x in s.near), *(x - 1 for x in s.near), 0, m_} if 0 <= x <= m_ and ok(x)] for m_ in [HI[t]]] if z), (0, 0)); k = r.random(); add = 0
+            v = r.choice([v for v, u in V.items() if u == T and v[0] != 'i']); lo, hi = (0, n - 1) if kind == 'idx' else next(((min(z), max(z)) for z in [[x for x in {*s.near, *(x + 1 for x in s.near), *(x - 1 for x in s.near), 0, m_} if 0 <= x <= m_ and ok(x)] for m_ in [HI[t]]] if z), (0, 0)); r.random()   # (not used; keeps old seeds the same)
             off = r.choice([0, 0, 0, 0, 0, 1, -1]); q = []; pq = []
             if hi < HI[T] or r.random() < .1: q.append(r.choice([f'{v} <= {hi + off}', f'{v} < {hi + 1 + off}', f'!({v} > {hi + off})', f'{hi + off} >= {v}'] if 0 <= hi + off < HI[T] else [f'{v} <= {hi}']))
             if lo > 0 or r.random() < .1: q.append(r.choice([f'{v} >= {max(0, lo + off)}', f'{v} > {max(0, lo - 1 + off)}', f'!({v} < {max(0, lo + off)})', f'{max(0, lo + off)} <= {v}']))
@@ -122,6 +122,7 @@ def one(i):
         bad = {at[int(n)]: m for m, n in re.findall(r'^(?:error: )?\[\w+\] (.*?) at main\.blood:(\d+):', o, re.M) if int(n) in at}
         if not bad: return s, 0, 0, [('STUCK', o[:900])], why
         for k, m in bad.items(): why[F[k]['kind'] + ': ' + re.sub(r'`[^`]*`', '`..`', m).split(' (pv.')[0][:80]] += 1; del F[k]
+    else: return s, 0, 0, [('STUCK', 'still refused after 9 rounds, so nothing here is accepted yet: ' + o[:600])], why
     ran = 0; T = []; exp = {}
     for k, f in F.items():
         env = dict(lp=lp, ck=ck, dv=dv, sh=sh, ix=ix, Trap=Trap); exec(f['py'], env); fn = env['f']; xs = [(j * 7 + 3) % 256 for j in range(f['n'])]; ok = eval('lambda x: (' + f['law'][3] + ')' + ' and x % 7 != 3' * ('--selftest' in sys.argv)); P = []

@@ -48,7 +48,7 @@ TESTS = {
 # Tests with differences that are already explained: (most differences to expect, why). GitHub opens an issue only above that number.
 # ponytail: a new bug can hide below the limit; teach the test to skip its known case, then remove it here.
 KNOWN = {
- 'lintmut-arena': (54, '#7981'), 'const-math': (6, '#1740: a minus before a literal'),
+ 'lintmut-arena': (54, '#7981'),
  'markdown': (600, 'mostly tabs and blank lines inside HTML blocks, not sorted out yet'), 'grep': (130, 'ripgrep oddities: -g "#x", -g "a ", --crlf, --count-matches with $'),
  'awk': (120, 'NF = 2.5, %c of nothing, x-- inside a comparison'), 'jq': (3, 'odd error order in jq'), 'regex': (4, 'captures and empty repeats'), 'provide': (4, 'setup order of unrelated layers, not documented'),
 }

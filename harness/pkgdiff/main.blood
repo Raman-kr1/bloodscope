@@ -55,8 +55,8 @@ priv fn run_op(op: str, a: str, b: str, c: str, zones: Map<str, time.TimeZone>) 
             .None => "none",
         }
     }
-    if op == "yev" { return hx(yaml.parse_all(un(a)?)?.to_events()) }
-    if op == "yem" { return hx(yaml.parse_all(yaml.emit(yaml.parse_all(un(a)?)?))?.to_events()) }
+    if op == "yev" { return hx(yaml.Doc.parse(un(a)?, documents: .Stream)?.to_events()) }
+    if op == "yem" { return hx(yaml.Doc.parse(yaml.emit(yaml.Doc.parse(un(a)?, documents: .Stream)?), documents: .Stream)?.to_events()) }
     if op == "toml" { return hx(toml.encode_json(toml.parse(un(a)?)?, true)) }
     if op == "tfmt" { return hx(toml.encode_json(toml.parse(toml.format(un(a)?)?)?, true)) }
     if op == "sv" {

@@ -16,8 +16,9 @@ def go(cases):
     p=subprocess.run([S+'/bin/goref'],input=json.dumps(cases),capture_output=True,text=True)
     if p.returncode: print('!! go',p.stderr[:800]); sys.exit()
     return json.loads(p.stdout)
+TOTAL=0   # over every report, because yaml and toml make two
 def report(items,cls=lambda i,e,g:'diff',show=6):
-    k=collections.Counter(); print(kind,'seed',seed,'cases',len(items),'diff',sum(e!=g for _,e,g in items),'ref-ok',sum(not str(e).startswith('ERR') for _,e,g in items))
+    global TOTAL; TOTAL+=sum(e!=g for _,e,g in items); k=collections.Counter(); print(kind,'seed',seed,'cases',len(items),'diff',sum(e!=g for _,e,g in items),'ref-ok',sum(not str(e).startswith('ERR') for _,e,g in items))
     for i,e,g in sorted((x for x in items if x[1]!=x[2]),key=lambda x:len(str(x[0]))):
         c=cls(i,e,g); k[c]+=1
         if k[c]<=show: print(' [%s] %r\n     ref   %s\n     blood %s'%(c,i,str(e)[:260],str(g)[:260]))
@@ -106,7 +107,9 @@ elif kind=='toml':
         return json.dumps(ut(json.loads(U(g))),sort_keys=True)
     out=[dec(g) for g in blood(['toml|%s||'%H(d) for d in cs])]; fm=[dec(g) for g in blood(['tfmt|%s||'%H(d) for d in cs])]
     rf=[ref(d) for d in cs]; n=lambda x:'ERR' if x.startswith('ERR') else x
-    items=[(d,e if n(e)!=n(g) else 0,g if n(e)!=n(g) else 0) for d,e,g in zip(cs,rf,out)]
+    # tomli takes [[a.b]], then [a], then b.c = 1. The official tests call that invalid (extend-defined-aot.toml), and so does Blood
+    aot=lambda d,g:'[[' in d and g=='ERR cannot extend an array of tables with a dotted key'
+    items=[(d,e if n(e)!=n(g) else 0,g if n(e)!=n(g) else 0) for d,e,g in zip(cs,rf,out) if not aot(d,g)]
     report(items,lambda i,e,g:'blood rejects '+g[4:60] if g[:3]=='ERR' else 'blood accepts; '+e[4:45] if e[:3]=='ERR' else 'VALUE',3)
     report([('fmt',d) and (d,n(o),n(f)) for d,o,f in zip(cs,out,fm)],lambda i,e,g:'FORMAT CHANGES MEANING',5)
 elif kind=='semver':
@@ -193,11 +196,14 @@ elif kind=='yaml':
     both=[(d,a,g) for d,a,l,g in zip(cs,ref,lb,out) if n(a)==n(l)]
     report([(d,a if n(a)!=n(g) else 0,g if n(a)!=n(g) else 0) for d,a,g in both],lambda i,e,g:'blood rejects '+g[4:70] if g[:3]=='ERR' else 'blood accepts' if e[:3]=='ERR' else 'EVENTS',3)
     dis=[(d,a,l,g) for d,a,l,g in zip(cs,ref,lb,out) if n(a)!=n(l)]; k=collections.Counter()
+    # npm's yaml makes an empty document out of a lone `...`, and drops the last lines of a block text when they hold only spaces. Blood follows the YAML standard in both.
+    import re; ok=lambda x:'\n'.join(re.sub(r'(?:\\n| )+$','',y) if re.match(r'=VAL (?:[&<!]\S* )*[|>]',y) else y for y in x.replace('+DOC\n=VAL :\n-DOC ...\n','').split('\n'))
     for d,a,l,g in sorted(dis,key=lambda x:len(x[0])):
-        c='blood=npm-yaml' if n(a)==n(g) else 'blood=libyaml' if n(l)==n(g) else 'BLOOD ALONE '+('rejects' if n(g)=='ERR' else 'accepts' if n(a)==n(l)=='ERR' else 'differs'); k[c]+=1
+        c='blood=npm-yaml' if n(a)==n(g) else 'blood=libyaml' if n(l)==n(g) else 'BLOOD ALONE '+('rejects' if n(g)=='ERR' else 'accepts' if n(a)==n(l)=='ERR' else 'differs'); c='npm-yaml is wrong' if c[-7:]=='differs' and ok(a)==ok(g) else c; k[c]+=1; TOTAL+=c[0]=='B'
         if c[0]=='B' and k[c]<=12: print(' <<%s>> %r\n   npm %r\n   lib %r\n   blood %r'%(c,d,a[:200],l[:200],g[:200]))
     print(dict(k))
     st=lambda x:'\n'.join(l.replace(' []','').replace(' {}','').replace('+DOC ---','+DOC').replace('-DOC ...','-DOC') for l in x.split('\n'))
-    import re; vs=lambda x:re.sub(r'(=VAL(?: [&<!][^ ]*)*) ([:\'"|>])',r'\1 ~',st(x))
+    vs=lambda x:re.sub(r'(=VAL(?: [&<!][^ ]*)*) ([:\'"|>])',r'\1 ~',st(x))
     nl=lambda x:re.sub(r'(=VAL(?: [&<!][^ ]*)*) ~(null|~)?\n',r'\1 ~\n',vs(x))   # empty, null and ~ are the same value
     report([(d,nl(o),nl(f)) for d,o,f in zip(cs,out,em) if o[:3]!='ERR'],lambda i,e,g:'EMIT CHANGES DOC',5)
+print(TOTAL,'differences')

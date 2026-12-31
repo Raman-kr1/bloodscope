@@ -11,13 +11,13 @@ priv fn op(o: str, x: str, y: str, r: str, n: str) -> str
     fails { std.Malformed, std.Overflow, std.DivByZero, decimal.Inexact, decimal.InvalidScale }
 {
     let m = rnd(r)
-    let a = decimal.Decimal.parse_with(x, m)?
+    let a = decimal.Decimal.parse(x, m)?
     if o == "parse" { return a.to_str() }
-    let b = decimal.Decimal.parse_with(y, m)?
-    if o == "add" { return a.add_with(b, m)?.to_str() }
-    if o == "sub" { return a.sub_with(b, m)?.to_str() }
-    if o == "mul" { return a.mul_with(b, m)?.to_str() }
-    if o == "div" { return a.div_with(b, m)?.to_str() }
+    let b = decimal.Decimal.parse(y, m)?
+    if o == "add" { return a.checked_add(b, m)?.to_str() }
+    if o == "sub" { return a.checked_sub(b, m)?.to_str() }
+    if o == "mul" { return a.checked_mul(b, m)?.to_str() }
+    if o == "div" { return a.checked_div(b, m)?.to_str() }
     if o == "rem" { return a.checked_rem(b)?.to_str() }
     if o == "cmp" { return "${std.Ord.cmp(a, b)} ${a == b}" }
     let dp = std.num.parse_u64(n)?.to_u8()

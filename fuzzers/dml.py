@@ -110,10 +110,12 @@ def verdict(q):
     if ic[1].strip()!='ok': return ('CORRUPT FILE',ic[1][:300]+ic[2][:200],'ok')
     if a[1]!=b[1]:
         # Which row an UPDATE OR IGNORE visits first decides who keeps a unique value, and SQL leaves that open. So skip
-        # what SQLite itself answers differently when it goes backwards.
-        for x in('','-journal','-wal','-shm'):
-            if os.path.exists(D+'/s.db'+x): os.remove(D+'/s.db'+x)
-        if run(SQ,D+'/s.db','PRAGMA reverse_unordered_selects=ON; '+text(q))[1]!=b[1]: return None
+        # what SQLite itself answers differently when it goes backwards, or when it works out a UNION ALL view first (LIMIT -1
+        # keeps every row): the manual calls the type rules for comparing such a column "indeterminate".
+        for z in('PRAGMA reverse_unordered_selects=ON; '+text(q),text([re.sub(r'^(CREATE VIEW .* UNION ALL .*)',r'\1 LIMIT -1',l) for l in q])):
+            for x in('','-journal','-wal','-shm'):
+                if os.path.exists(D+'/s.db'+x): os.remove(D+'/s.db'+x)
+            if run(SQ,D+'/s.db',z)[1]!=b[1]: return None
         A,B=a[1].split('\n'),b[1].split('\n')
         for i,(x,y) in enumerate(zip(A,B)):
             if x!=y: 

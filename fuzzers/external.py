@@ -3,7 +3,7 @@
 Each scenario is a list of steps {file: new text, or None to delete}. After each step every command runs in the
 long-lived cache and in an empty one.   usage: external.py WORK [part of a name,...]   SHOW=1 prints every clean result
 """
-import os, shutil, subprocess, sys, time
+import os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 W, FILT = sys.argv[1], (sys.argv + [''])[2]; B = os.environ.get('BLOODBIN', os.path.expanduser('~/.blood/bin/blood'))
 sys.argv = ['x', W, '0', '0']; sys.path.insert(0, os.path.dirname(__file__)); from incremental import norm
@@ -91,6 +91,10 @@ def run(cache, d, cmd, out):
     s = f'rc={p.returncode}\n{norm(p.stdout)}\n--\n{norm(p.stderr)}'.replace(out, 'OUT')
     if '@out' in cmd: s = f'rc={p.returncode}'; q = os.path.exists(out) and subprocess.run([out], cwd=d, capture_output=True, text=True); s += f' runs: {q.returncode} {q.stdout}' if q else ' no binary'; q and os.remove(out)
     return s
+def same(w, x):
+    """a warm cache calls a removed dependency `undeclared_dep`, a clean one `unbound_name`; the exit code and the place still have to match"""
+    U = r'rejected (?:undeclared_dep|unbound_name: \S+ is not bound; workspace member).* at (\S+:\d+:\d+)'; m = [(s.split('\n')[0], re.findall(U, s)[:1]) for s in (w, x)]
+    return w == x or m[0] == m[1] and bool(m[0][1])
 def case(n):
     r = f'{W}/tmp/ext_{n}'; shutil.rmtree(r, ignore_errors=True); d = r + '/proj'; os.makedirs(d); res = []; log = []
     for i, step in enumerate(CASES[n]):
@@ -98,8 +102,8 @@ def case(n):
         for c in CMDS:
             w = run(r + '/warm', cwd, c, r + '/bin_out'); shutil.rmtree(r + '/clean', ignore_errors=True); x = run(r + '/clean', cwd, c, r + '/bin_out')
             if i == 0 and c == ['check'] and not x.startswith('rc=0'): print(f'INVALID {n}: the starting program is refused, so this tests nothing\n{x[:600]}', flush=True)
-            log.append(x.split('\n')[0] + ' ' + (x.split('\n')[1][:40] if '\n' in x else '')); res.append(w == x)
-            if w != x: print(f'DIFF {n} step {i + 1}: blood {" ".join(c)}\n  cached: {w[:500]!r}\n  clean : {x[:500]!r}', flush=True)
+            log.append(x.split('\n')[0] + ' ' + (x.split('\n')[1][:40] if '\n' in x else '')); res.append(same(w, x))
+            if not res[-1]: print(f'DIFF {n} step {i + 1}: blood {" ".join(c)}\n  cached: {w[:500]!r}\n  clean : {x[:500]!r}', flush=True)
     shutil.rmtree(r); return n, res, log
 if __name__ == '__main__':
     names = [n for n in CASES if any(f in n for f in FILT.split(','))]; t = time.time()
