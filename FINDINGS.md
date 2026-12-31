@@ -65,6 +65,7 @@ Tested with Blood 0.0.23 on macOS arm64 unless noted. Last updated 2026-12-31. O
 - `std.mem.trim_heap()` asks the operating system to free memory, so a const and a run-time call can differ.
 - jq: `.[1:] //= 1` on a text is always an error in jq. After a pipe, as in `fromstream(tostream) | (.[1:] //= 1)`, `bjq` leaves the text as it is. Real, but too odd to report.
 - jq: `path(abs)` and `path(ltrimstr("x"))` work in jq when the value stays the same. `bjq` refuses them. Real, but too odd to report.
+- `std.bytes.Bytes.cap` can be 56 for a constant and 64 at run time, with the same contents. The docs only promise at least the length. `const-std` now skips capacities ([#19](https://github.com/Raman-kr1/bloodscope/issues/19)).
 - `file:` URLs with `..`: Node keeps a path segment it should drop.
 - `bcsv stats --jobs N`: the last digits of the mean and deviation can change with N. The docs don't promise otherwise.
 - A constant can hit limits a running program doesn't have (64 MiB, no fibers, no CPU feature checks). That is by design.

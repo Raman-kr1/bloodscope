@@ -71,7 +71,7 @@ class Std:
                         if m[1] or 'needs' in (m[4] or '') + m[5].split('{')[0] or 'needs' in m[5]: continue
                         ps = [q.strip() for q in re.split(r',(?![^<\[(]*[>\])])', m[3]) if q.strip()]; ret = (m[4] or '').replace(' -> ', '').strip(); fl = 'fails' in ret + m[5].split(' {')[0]; ret = re.split(r' (?:fails|requires|from|ensures)\b', ret)[0].strip()
                         q = [re.match(r'(mut |move )?(\w+): (?:view )?([^=]+)', x) for x in ps]
-                        if any(x is None for x in q) or 'black_box' in m[2] or 'trim_heap' in m[2]: continue   # trim_heap asks the system, so its answer can change
+                        if any(x is None for x in q) or 'black_box' in m[2] or 'trim_heap' in m[2] or re.search(r'\.cap(acity)?$', m[2]): continue   # trim_heap asks the system, so its answer can change; a capacity is only promised to be large enough
                         q = [(x[1] or '', x[3].strip()) for x in q]; n = m[2]; ns = [x for at, x in NS if at < m.start()]; n = n if n.startswith('std.') or not ns else f'{ns[-1]}.{n}'
                         if not n.startswith('std.') or '#' in n or re.match(r'std\.(rt|perf|sys|ffi|os|sync)\.', n): continue
                         if ONLY in n and all(s.can(u) for _, u in q) and '?' not in s.sh(ret or 'str', 'r'): s.fns.append((n, q, ret, fl))
